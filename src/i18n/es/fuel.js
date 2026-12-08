@@ -80,7 +80,6 @@ export default {
     colStation: "Gasolinera",
     colFill: "Llenar {liters} L",
     colDistance: "Distancia",
-    colSave: "Guardar",
     closedNow: "cerrada ahora",
     discounted: "con tu descuento; en surtidor {price}",
     directions: "Cómo llegar",

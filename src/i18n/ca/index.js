@@ -616,7 +616,6 @@ export default {
       colStation: "Benzinera",
       colFill: "Omplir {liters} L",
       colDistance: "Distància",
-      colSave: "Desar",
       closedNow: "tancada ara",
       discounted: "amb el teu descompte; al sortidor {price}",
       directions: "Com arribar-hi",

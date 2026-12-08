@@ -629,7 +629,6 @@ export default {
       colStation: "Gasolindegia",
       colFill: "{liters} L bete",
       colDistance: "Distantzia",
-      colSave: "Gorde",
       closedNow: "orain itxita",
       discounted: "zure deskontuarekin; hornigailuan {price}",
       directions: "Nola iritsi",

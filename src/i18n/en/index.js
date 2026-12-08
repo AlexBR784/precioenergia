@@ -617,7 +617,6 @@ export default {
       colStation: "Station",
       colFill: "Fill {liters} L",
       colDistance: "Distance",
-      colSave: "Save",
       closedNow: "closed now",
       discounted: "with your discount; {price} at the pump",
       directions: "Directions",

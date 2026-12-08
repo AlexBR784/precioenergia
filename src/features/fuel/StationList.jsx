@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
-import { Box, Button, IconButton, Link, Stack, Typography } from "@mui/material";
+import { Box, Button, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import DirectionsIcon from "@mui/icons-material/DirectionsOutlined";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
 
@@ -58,22 +59,19 @@ function StationRow({ station, min, liters, open, showDistance, favorite, onTogg
       </Box>
 
       <Box component="td" sx={{ ...cellSx, minWidth: 0 }}>
-        {canNavigate ? (
-          <Link
-            href={directionsUrl(station)}
-            target="_blank"
-            rel="noopener noreferrer"
-            color="inherit"
-            underline="hover"
-            aria-label={t("fuel.list.directionsAria", { brand: station.brand, address: station.address, locality: station.locality })}
-            sx={{ fontWeight: 600 }}
+        <Box component="span" sx={{ fontWeight: 600 }}>
+          {station.brand}
+        </Box>
+        {onToggleFavorite && (
+          <IconButton
+            size="small"
+            onClick={() => onToggleFavorite(station.id)}
+            aria-pressed={favorite}
+            aria-label={t(favorite ? "fuel.list.unsave" : "fuel.list.save", { brand: station.brand })}
+            sx={{ p: 0.25, ml: 0.5, mt: -0.5, color: favorite ? "secondary.main" : "text.disabled" }}
           >
-            {station.brand}
-          </Link>
-        ) : (
-          <Box component="span" sx={{ fontWeight: 600 }}>
-            {station.brand}
-          </Box>
+            {favorite ? <StarIcon sx={{ fontSize: 18 }} /> : <StarBorderIcon sx={{ fontSize: 18 }} />}
+          </IconButton>
         )}
         <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
           {meta.join(" · ")}
@@ -101,19 +99,23 @@ function StationRow({ station, min, liters, open, showDistance, favorite, onTogg
         </Box>
       )}
 
-      {onToggleFavorite && (
-        <Box component="td" sx={{ ...cellSx, width: 36, verticalAlign: "middle" }}>
-          <IconButton
-            size="small"
-            onClick={() => onToggleFavorite(station.id)}
-            aria-pressed={favorite}
-            aria-label={t(favorite ? "fuel.list.unsave" : "fuel.list.save", { brand: station.brand })}
-            sx={{ color: favorite ? "secondary.main" : "text.disabled" }}
-          >
-            {favorite ? <StarIcon sx={{ fontSize: 18 }} /> : <StarBorderIcon sx={{ fontSize: 18 }} />}
-          </IconButton>
-        </Box>
-      )}
+      {/* Ruta en el mapa: un botón propio en cada fila, que se vea que se puede. */}
+      <Box component="td" sx={{ ...cellSx, width: 44, verticalAlign: "middle" }}>
+        {canNavigate && (
+          <Tooltip title={t("fuel.list.directions")}>
+            <IconButton
+              component="a"
+              href={directionsUrl(station)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("fuel.list.directionsAria", { brand: station.brand, address: station.address, locality: station.locality })}
+              sx={{ color: "primary.main" }}
+            >
+              <DirectionsIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
     </Box>
   );
 }
@@ -126,7 +128,7 @@ function StationRow({ station, min, liters, open, showDistance, favorite, onTogg
  * La columna de llenar da el coste completo en la más barata y, en las demás,
  * cuánto más se paga por depósito. Es la cifra que decide ("+0,30 €"), más
  * que "+0,006 €/L". Las cerradas ahora se ven en gris, sin puntos de color, y
- * el nombre de la gasolinera lleva a la ruta en el mapa.
+ * cada fila acaba en un botón con la ruta hasta la gasolinera.
  */
 export function StationList({ stations, stats, liters, showDistance, now, resetKey, favorites = [], onToggleFavorite }) {
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -166,13 +168,11 @@ export function StationList({ stations, stats, liters, showDistance, now, resetK
                 {t("fuel.list.colDistance")}
               </Box>
             )}
-            {onToggleFavorite && (
-              <Box component="th" scope="col" sx={{ ...headSx, width: 36 }}>
-                <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
-                  {t("fuel.list.colSave")}
-                </Box>
+            <Box component="th" scope="col" sx={{ ...headSx, width: 44 }}>
+              <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+                {t("fuel.list.directions")}
               </Box>
-            )}
+            </Box>
           </tr>
         </thead>
         <tbody>
