@@ -99,8 +99,10 @@ function StationRow({ station, min, liters, open, showDistance, favorite, onTogg
         </Box>
       )}
 
-      {/* Ruta en el mapa: un botón propio en cada fila, que se vea que se puede. */}
-      <Box component="td" sx={{ ...cellSx, width: 44, verticalAlign: "middle" }}>
+      {/* Ruta en el mapa: un botón propio en cada fila, que se vea que se puede.
+          Arriba y centrado en la primera línea, a la altura del precio: centrado
+          en la celda bajaba en las filas con la dirección en dos líneas. */}
+      <Box component="td" sx={{ ...cellSx, width: 44, verticalAlign: "top" }}>
         {canNavigate && (
           <Tooltip title={t("fuel.list.directions")}>
             <IconButton
@@ -109,7 +111,7 @@ function StationRow({ station, min, liters, open, showDistance, favorite, onTogg
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t("fuel.list.directionsAria", { brand: station.brand, address: station.address, locality: station.locality })}
-              sx={{ color: "primary.main" }}
+              sx={{ color: "primary.main", my: "-7px" }}
             >
               <DirectionsIcon fontSize="small" />
             </IconButton>
