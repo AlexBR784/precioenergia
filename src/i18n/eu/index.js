@@ -572,6 +572,7 @@ export default {
       useLocation: "Erabili nire kokapena",
       errorTitle: "Ezin izan dira gasolindegiak kargatu",
       errorBody: "Ministerioaren zerbitzuak ez du garaiz erantzun. Normalean, behin-behineko arazoa izaten da.",
+      stale: "Prezio hauen data: {updated}. Ministerioaren zerbitzuak ez du une honetan erantzuten, eta aldatuta egon daitezke.",
       emptyTitle: "Ez dugu {fuel} aurkitu {scope}",
       emptyNearby: "Zabaldu bilaketa-erradioa, kendu iragazkiak edo aukeratu beste erregai bat.",
       emptyArea: "Kendu iragazkiak, aukeratu probintzia osoa edo beste erregai bat.",

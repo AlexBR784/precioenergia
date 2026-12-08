@@ -559,6 +559,7 @@ export default {
       useLocation: "Fes servir la meva ubicació",
       errorTitle: "No s'han pogut carregar les benzineres",
       errorBody: "El servei del Ministeri no ha respost a temps. Sol ser una cosa puntual.",
+      stale: "Aquests preus són del {updated}: el servei del Ministeri no respon ara mateix i poden haver canviat.",
       emptyTitle: "No trobem {fuel} {scope}",
       emptyNearby: "Prova d'ampliar el radi de cerca, treure filtres o triar un altre carburant.",
       emptyArea: "Prova de treure filtres, triar tota la província o un altre carburant.",

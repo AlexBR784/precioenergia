@@ -560,6 +560,7 @@ export default {
       useLocation: "Use my location",
       errorTitle: "Fuel stations could not be loaded",
       errorBody: "The Ministry's service did not respond in time. It's usually a one-off.",
+      stale: "These prices are from {updated}: the Ministry's service isn't responding right now and they may have changed.",
       emptyTitle: "We can't find {fuel} {scope}",
       emptyNearby: "Try widening the search radius, removing filters or choosing another fuel.",
       emptyArea: "Try removing filters, choosing the whole province or another fuel.",

@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useState } from "react";
-import { Button, Stack, Typography } from "@mui/material";
+import { Alert, Button, Stack, Typography } from "@mui/material";
 
 import { EmptyState, ErrorState } from "../../components/StateViews";
 import { useFuelPrefs, MODES } from "../../hooks/useFuelPrefs";
@@ -13,6 +13,7 @@ import {
   applyDiscount,
   computeStats,
   isOpenNow,
+  isStale,
   nearestProvinceIds,
   priceStations,
   sortStations,
@@ -243,6 +244,21 @@ export function FuelTab({ energyCost }) {
         // La pista espera a que haya gasolineras: nunca sobre la carga o un error.
         ready={Boolean(stats) && !loading && !error && !waitingForLocation}
       />
+
+      {/* Precios que no son de ahora (copia guardada mientras el Ministerio no
+          responde): se dice arriba y claro, no solo en la fecha del pie. */}
+      {stats && !loading && !error && isStale(updatedAt, now) && (
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" size="small" onClick={reload}>
+              {t("common.actions.retry")}
+            </Button>
+          }
+        >
+          {t("fuel.tab.stale", { updated: formatUpdated(updatedAt) })}
+        </Alert>
+      )}
 
       {body}
 

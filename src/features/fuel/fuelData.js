@@ -100,13 +100,24 @@ export const normalizeStation = (raw) => {
   };
 };
 
-/** "24/10/2026 15:01:58" (hora de Madrid) -> Date, o null. */
+/** "24/10/2026 15:01:58" o "08/12/2026 9:45:12" (hora de Madrid) -> Date, o null. */
 export const parseUpdatedAt = (raw) => {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/.exec(raw ?? "");
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})/.exec(String(raw ?? "").trim());
   if (!match) return null;
   const [, day, month, year, hour, minute] = match.map(Number);
   return new Date(year, month - 1, day, hour, minute);
 };
+
+/**
+ * El Ministerio regenera los precios cada media hora. Si los que se enseñan
+ * tienen más de dos horas, no son los de ahora: casi siempre es que su
+ * servicio no responde y el service worker ha servido la última copia
+ * guardada, que puede tener días.
+ */
+const STALE_AFTER_MS = 2 * 60 * 60_000;
+
+export const isStale = (updatedAt, now = new Date()) =>
+  updatedAt instanceof Date && now - updatedAt > STALE_AFTER_MS;
 
 /** Distancia en km entre dos coordenadas (fórmula de Haversine). */
 export const haversineKm = (lat1, lon1, lat2, lon2) => {

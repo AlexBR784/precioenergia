@@ -20,6 +20,7 @@ export default {
     useLocation: "Usar mi ubicación",
     errorTitle: "No se han podido cargar las gasolineras",
     errorBody: "El servicio del Ministerio no ha respondido a tiempo. Suele ser algo puntual.",
+    stale: "Estos precios son del {updated}: el servicio del Ministerio no responde ahora mismo y pueden haber cambiado.",
     emptyTitle: "No encontramos {fuel} {scope}",
     emptyNearby: "Prueba a ampliar el radio de búsqueda, quitar filtros o elegir otro combustible.",
     emptyArea: "Prueba a quitar filtros, elegir toda la provincia u otro combustible.",
