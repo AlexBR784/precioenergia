@@ -4,7 +4,7 @@ import StarIcon from "@mui/icons-material/Star";
 
 import { formatEuros } from "../prices/priceFormat";
 import { fillCost } from "./fuelData";
-import { formatLiterPrice, LITER_UNITS } from "./fuelFormat";
+import LiterPrice from "./LiterPrice";
 import { t } from "../../i18n";
 import { formatNumber } from "../../i18n/format";
 
@@ -52,12 +52,7 @@ export function MyStations({ stations, stats, liters, onToggleFavorite, hiddenCo
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                  <Typography className="tabular" sx={{ fontSize: "1.125rem", fontWeight: 700 }}>
-                    {formatLiterPrice(station.price)}
-                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
-                      {LITER_UNITS}
-                    </Typography>
-                  </Typography>
+                  <LiterPrice price={station.price} units sx={{ fontSize: "1.125rem", fontWeight: 700 }} />
                 </Box>
                 <IconButton
                   size="small"

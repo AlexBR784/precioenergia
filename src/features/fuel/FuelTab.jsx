@@ -186,7 +186,6 @@ export function FuelTab({ energyCost }) {
           fuelLabel={fuelLabel}
           scopeLabel={scopeLabel}
           stats={stats}
-          stations={visible}
           liters={prefs.liters}
         />
         <MyStations
