@@ -50,6 +50,7 @@ function StationRow({ station, min, liters, open, showDistance, favorite, onTogg
     closed ? t("fuel.list.closedNow") : null,
     station.schedule ? shortSchedule(station.schedule) : null,
     station.listPrice != null ? t("fuel.list.discounted", { price: formatLiterPrice(station.listPrice) }) : null,
+    station.adblue != null ? t("fuel.list.adblue", { price: formatLiterPrice(station.adblue) }) : null,
   ].filter(Boolean);
 
   return (

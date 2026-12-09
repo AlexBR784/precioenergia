@@ -23,6 +23,9 @@ export const FUELS = {
   g98: { get label() { return t("fuel.fuels.g98"); }, field: "Precio Gasolina 98 E5", productId: 3 },
   g95Premium: { get label() { return t("fuel.fuels.g95Premium"); }, field: "Precio Gasolina 95 E5 Premium", productId: 20 },
   dieselPremium: { get label() { return t("fuel.fuels.dieselPremium"); }, field: "Precio Gasoleo Premium", productId: 5 },
+  // HVO: sirve en cualquier motor diésel y ya lo vende una de cada cinco
+  // gasolineras de Madrid, más que el GLP.
+  dieselRenewable: { get label() { return t("fuel.fuels.dieselRenewable"); }, field: "Precio Diésel Renovable", productId: 27 },
 };
 
 export const MAIN_FUELS = Object.keys(FUELS).filter((key) => FUELS[key].main);
@@ -97,6 +100,9 @@ export const normalizeStation = (raw) => {
     // "R" = venta restringida (socios, flotas): no sirve a un particular.
     restricted: raw["Tipo Venta"] === "R",
     prices,
+    // No es combustible, pero quien tiene un diésel moderno lo repone cada
+    // pocos miles de kilómetros: se enseña junto a los datos de la gasolinera.
+    adblue: parseNumber(raw["Precio Adblue"]),
   };
 };
 
