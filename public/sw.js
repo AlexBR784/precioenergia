@@ -14,7 +14,7 @@
 const VERSION = "v2";
 const APP_CACHE = `app-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
-const API_HOSTS = ["apidatos.ree.es", "sedeaplicaciones.minetur.gob.es"];
+const API_HOSTS = ["apidatos.ree.es", "energia.serviciosmin.gob.es", "sedeaplicaciones.minetur.gob.es"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.add(self.registration.scope)));

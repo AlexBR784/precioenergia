@@ -101,8 +101,10 @@ npm run deploy
 ## Fuente de datos
 
 La luz proviene de la API pública de REE (`apidatos.ree.es`), sin autenticación. Los carburantes, del servicio REST público del Ministerio para la Transición
-Ecológica (`sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes`, el de
+Ecológica (`energia.serviciosmin.gob.es/ServiciosRESTCarburantes`, el de
 [geoportalgasolineras.es](https://geoportalgasolineras.es/)), también sin clave y con CORS abierto.
+En 2026 se mudó desde `sedeaplicaciones.minetur.gob.es`, que devuelve 503; la app la sigue
+probando de reserva si la nueva falla.
 Como el listado de toda España pesa unos 12 MB, solo se pide la provincia elegida (≈0,3–1 MB) y se
 cachea 15 minutos; con «Cerca de mí» se piden las dos provincias más próximas a tu ubicación.
 

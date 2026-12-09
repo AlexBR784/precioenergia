@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import dayjs from "dayjs";
 import { parseNumber } from "../features/fuel/fuelData";
-
-const HIST_ENDPOINT =
-  "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/FiltroProvinciaProducto";
+import { getFromMinistry } from "../features/fuel/ministryApi";
 
 /**
  * Días hacia atrás que se consultan: uno de cada dos en las dos últimas
@@ -23,9 +20,8 @@ const loadDay = async (day, provinceId, productId) => {
   if (cache.has(key)) return cache.get(key);
 
   // El histórico quiere la fecha con guiones: con "/" responde 404.
-  const url = `${HIST_ENDPOINT}/${day.format("DD-MM-YYYY")}/${provinceId}/${productId}`;
-  const request = axios
-    .get(url, { withCredentials: false, timeout: 15_000, headers: { Accept: "application/json" } })
+  const path = `/EstacionesTerrestresHist/FiltroProvinciaProducto/${day.format("DD-MM-YYYY")}/${provinceId}/${productId}`;
+  const request = getFromMinistry(path, { timeout: 15_000 })
     .then((response) => {
       const prices = (response?.data?.ListaEESSPrecio ?? [])
         .filter((station) => station["Tipo Venta"] !== "R")

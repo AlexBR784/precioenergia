@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import {
   normalizeStation,
   parseUpdatedAt,
 } from "../features/fuel/fuelData";
-
-const FUEL_ENDPOINT =
-  "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia";
+import { getFromMinistry } from "../features/fuel/ministryApi";
 
 // Una provincia grande son ~1 MB; el servicio es lento a veces.
 const TIMEOUT_MS = 20_000;
@@ -28,12 +25,7 @@ const loadProvince = (provinceId, { force = false } = {}) => {
   }
   if (inflight.has(provinceId)) return inflight.get(provinceId);
 
-  const request = axios
-    .get(`${FUEL_ENDPOINT}/${provinceId}`, {
-      withCredentials: false,
-      timeout: TIMEOUT_MS,
-      headers: { Accept: "application/json" },
-    })
+  const request = getFromMinistry(`/EstacionesTerrestres/FiltroProvincia/${provinceId}`, { timeout: TIMEOUT_MS })
     .then((response) => {
       const list = response?.data?.ListaEESSPrecio;
       if (!Array.isArray(list)) throw new Error("Respuesta inesperada");
