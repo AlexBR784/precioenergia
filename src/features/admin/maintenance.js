@@ -56,6 +56,16 @@ const TASKS = () => [
     fields: "BUTANE: price, previousPrice, since, nextReview (la siguiente revisión, dos meses después)",
   },
   {
+    id: "butane-tax",
+    title: "Impuesto de hidrocarburos del butano",
+    current: `A 0 €/t hasta el ${BUTANE.taxCutUntil} (el tipo normal es de 15 €/t)`,
+    due: addDays(BUTANE.taxCutUntil, 1),
+    where:
+      "Real decreto-ley (Jefatura del Estado), «Epígrafe 1.8 GLP destinados a usos distintos a los de carburante». Cambia el precio de la bombona aunque no toque revisión: la fórmula está en `data/spain.js`.",
+    search: "Impuesto sobre Hidrocarburos tipos de gravamen",
+    fields: "BUTANE: price, previousPrice, since, taxCutUntil",
+  },
+  {
     id: "tur",
     title: "Tarifa de último recurso del gas (TUR)",
     current: `TUR 1: ${GAS_TUR.tiers[0].variableKwh.toLocaleString("es-ES")} €/kWh desde el ${GAS_TUR.since}`,
@@ -81,7 +91,7 @@ const TASKS = () => [
     current: `${percent(SOCIAL_BONUS.discount.vulnerable)} y ${percent(SOCIAL_BONUS.discount.severe)} hasta el ${SOCIAL_BONUS.validUntil}`,
     due: addDays(SOCIAL_BONUS.validUntil, 1),
     where:
-      "Real decreto-ley que prorrogue o cambie los descuentos (suele salir a finales de diciembre). También en bonosocial.gob.es.",
+      "Real decreto-ley que prorrogue o cambie los descuentos. Sin prórroga bajan al 35 % y al 50 %. También en bonosocial.gob.es.",
     search: "bono social",
     fields: "SOCIAL_BONUS: discount, validUntil, annualLimitKwh",
   },
@@ -101,7 +111,7 @@ const TASKS = () => [
     // La primera fecha de vigilancia posterior al último repaso general.
     due: TAX_WATCH_DATES.find((date) => date > REVIEWED_AT) ?? null,
     where:
-      "Real decreto-ley (Jefatura del Estado). La cláusula de 2026 puede rebajar el IVA al 10 % y el impuesto al 0,5 % en noviembre o diciembre si el IPC de la electricidad sube más de un 15 %.",
+      "Real decreto-ley (Jefatura del Estado). En 2026 se rebajaron unos meses al 10 % y al 0,5 % por la subida de la electricidad; mira si el decreto que siga al de enero los vuelve a tocar.",
     search: "Impuesto sobre el Valor Añadido energía eléctrica",
     fields: "REGIONS (tax rate), ELECTRICITY_TAX, TAX_WATCH_DATES",
   },

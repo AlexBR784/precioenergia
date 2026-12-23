@@ -37,7 +37,7 @@ cuándo; tras abrirla una vez, ese dispositivo enseña un aviso con contador en 
   butano (`BUTANE`).
 - **Cada trimestre** (enero, abril, julio, octubre): TUR del gas (`GAS_TUR`).
 - **Cada año** (enero): peajes y cargos del término de potencia (`POWER_TERM`), IPREM, descuentos y
-  límites del bono social (`SOCIAL_BONUS`, vigentes hasta el 31/12/2026).
+  límites del bono social (`SOCIAL_BONUS`, vigentes hasta el 31/01/2027).
 - **Cuando el Gobierno los toque**: IVA de la luz e impuesto eléctrico (pueden volver a bajar si
   el IPC eléctrico se dispara), IGIC e IPSI.
 

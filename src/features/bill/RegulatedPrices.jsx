@@ -51,7 +51,7 @@ export function RegulatedPrices() {
                 change: (
                   <Box component="span" sx={{ color: butaneChange > 0 ? "price.high" : "price.cheapest", fontWeight: 600 }}>
                     {butaneChange > 0 ? "+" : "−"}
-                    {euros2(Math.abs(butaneChange))} ({pct(BUTANE.price, BUTANE.previousPrice)} %)
+                    {euros2(Math.abs(butaneChange))} ({Math.abs(pct(BUTANE.price, BUTANE.previousPrice))} %)
                   </Box>
                 ),
               })

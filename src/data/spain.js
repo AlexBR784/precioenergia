@@ -6,12 +6,12 @@
  * que actualizarlos sea tocar un solo archivo. Nada de esto viene de una API:
  * si una cifra cambia en el BOE, hay que cambiarla a mano.
  *
- * Última revisión: 27 de octubre de 2026.
+ * Última revisión: 23 de diciembre de 2026.
  */
 
 import { t } from "../i18n";
 
-export const REVIEWED_AT = "2026-10-27";
+export const REVIEWED_AT = "2026-12-23";
 
 // ---------------------------------------------------------------------------
 // Regiones
@@ -71,11 +71,13 @@ export const ELECTRICITY_TAX = 0.0511269632;
 
 /**
  * Fechas en las que conviene mirar si han cambiado el IVA o el impuesto
- * eléctrico. No tienen calendario fijo (van por real decreto-ley), pero la
- * cláusula de 2026 permite volver a rebajarlos en noviembre y diciembre si el
- * IPC eléctrico se dispara. Lo usa la página de mantenimiento.
+ * eléctrico. No tienen calendario fijo (van por real decreto-ley). La cláusula
+ * que podía rebajarlos en noviembre y diciembre de 2026 no se activó (el IPC
+ * eléctrico no pasó del 15 %) y el RDL 49/2026 no los toca en enero; sus
+ * medidas acaban el 31-01-2027, así que toca mirar en febrero. Lo usa la
+ * página de mantenimiento.
  */
-export const TAX_WATCH_DATES = ["2026-11-01", "2026-12-01"];
+export const TAX_WATCH_DATES = ["2027-02-01"];
 
 /** Factor que convierte un precio de energía sin impuestos en precio final. */
 export const taxFactor = (region = DEFAULT_REGION) =>
@@ -106,12 +108,13 @@ export const METER_RENT_MONTH = 0.81;
 // ---------------------------------------------------------------------------
 
 /**
- * Descuentos vigentes hasta el 31-12-2026 sobre energía y potencia, solo con
- * PVPC, en vivienda habitual y con hasta 10 kW. Se aplican hasta un límite de
+ * Descuentos vigentes hasta el 31-01-2027 (prórroga del RDL 49/2026, art. 17)
+ * sobre energía y potencia, solo con PVPC, en vivienda habitual y con hasta
+ * 10 kW. Sin otra prórroga, en febrero bajan al 35 % y al 50 %. Se aplican hasta un límite de
  * consumo anual que depende del hogar; lo que lo supera se paga sin descuento.
  */
 export const SOCIAL_BONUS = {
-  validUntil: "2026-12-31",
+  validUntil: "2027-01-31",
   discount: { vulnerable: 0.425, severe: 0.575 },
   /** IPREM anual de 14 pagas (congelado desde 2023). Lo fijan los Presupuestos. */
   iprem: 8400,
@@ -135,12 +138,22 @@ export const SOCIAL_BONUS = {
  * impuestos. Se revisa cada dos meses (el tercer martes de enero, marzo, mayo,
  * julio, septiembre y noviembre) con un tope de subida del 5 %; además hay un
  * techo de 19,55 € hasta el 30-06-2027.
+ *
+ * Ojo: el BOE publica el precio SIN impuestos, y el final puede cambiar entre
+ * revisiones si cambia el impuesto de hidrocarburos (epígrafe 1.8, 15 €/t de
+ * tipo normal). Se calcula así, sin redondear hacia arriba:
+ *   (cént./kg ÷ 100 × 12,5 + €/t ÷ 1000 × 12,5) × 1,21
+ * Desde el 17-11-2026 son 127,7838 cént./kg (BOE-A-2026-23896): 19,55 € con el
+ * impuesto normal y 19,32 € con el impuesto a 0, que va del 1-12-2026 al
+ * 31-01-2027 (RDL 25/2026, art. 15, y RDL 49/2026, art. 1).
  */
 export const BUTANE = {
-  price: 18.84,
-  previousPrice: 17.95,
-  since: "2026-09-15",
-  nextReview: "2026-11-17",
+  price: 19.32,
+  previousPrice: 19.55,
+  since: "2026-12-01",
+  nextReview: "2027-01-19",
+  /** Hasta cuándo dura el impuesto de hidrocarburos a 0; luego sube el precio. */
+  taxCutUntil: "2027-01-31",
   cap: { price: 19.55, until: "2027-06-30" },
 };
 
