@@ -130,6 +130,7 @@ export function Hint({ id, anchor, enabled = true, placement = "bottom", visible
         maxWidth: "min(320px, calc(100vw - 32px))",
         '&[data-popper-placement^="bottom"] .hint-arrow': { top: -5 },
         '&[data-popper-placement^="top"] .hint-arrow': { bottom: -5 },
+        '&[data-popper-placement^="right"] .hint-arrow': { left: -5 },
       }}
     >
       {({ TransitionProps }) => (

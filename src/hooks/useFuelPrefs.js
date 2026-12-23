@@ -2,41 +2,72 @@ import { useCallback, useState } from "react";
 import { DEFAULT_FUEL, FUELS } from "../features/fuel/fuelData";
 
 /**
- * Preferencias de la pestaña de carburantes, persistidas. Como la pestaña se
- * desmonta al cambiar de sección, sin esto el usuario tendría que volver a
- * elegir provincia y combustible cada vez que mirase la luz y volviese.
+ * Lo que se sabe del usuario en Carburantes: dónde reposta, qué coche tiene y
+ * qué gasolineras ha guardado. Se pregunta una vez y se recuerda en el
+ * navegador, así que la siguiente visita entra directa al resultado.
  */
 
 export const FUEL_PREFS_KEY = "precioenergia:fuel-prefs";
 
-export const MODES = { AREA: "area", NEARBY: "nearby" };
 export const RADIUS_OPTIONS = [5, 10, 25, 50];
 
 export const DEFAULT_PREFS = {
-  mode: MODES.AREA,
-  provinceId: "",
-  municipalityId: "",
+  // Dónde repostar (ver `places.js`), o null si aún no se ha elegido.
+  place: null,
+  radiusKm: 10,
   fuel: DEFAULT_FUEL,
   liters: 50,
-  radiusKm: 10,
-  // Gasolineras marcadas con la estrella (ids del Ministerio).
-  favorites: [],
+  // L/100 km: para contar lo que se gasta en ir y para "¿cuánto cuesta un viaje?".
+  consumption: 6.5,
   // Descuento de fidelización: { brand: "Repsol", cents: 5 } o null.
   discount: null,
-  // Consumo del coche (L/100 km) y kilómetros del viaje, para "¿cuánto me cuesta?".
-  consumption: 6.5,
+  // Gasolineras guardadas (ids del Ministerio).
+  favorites: [],
   tripKm: 100,
 };
 
 const MAX_FAVORITES = 20;
 
+const isPoint = (place) => Number.isFinite(place.lat) && Number.isFinite(place.lon);
+
+const sanitizePlace = (place) => {
+  if (!place || typeof place !== "object") return null;
+  if (place.type === "gps") return { type: "gps" };
+  if (typeof place.id !== "string" || !place.id || typeof place.provinceId !== "string") return null;
+  if (place.type === "province") return { type: "province", id: place.id, provinceId: place.id };
+  if (place.type === "postal" && isPoint(place)) {
+    return { type: "postal", id: place.id, provinceId: place.provinceId, lat: place.lat, lon: place.lon };
+  }
+  if (place.type === "town") {
+    return {
+      type: "town",
+      id: place.id,
+      provinceId: place.provinceId,
+      // Un municipio traído de la versión anterior aún no tiene nombre ni
+      // coordenadas: los completa la pestaña al cargar el índice de lugares.
+      ...(isPoint(place) && typeof place.name === "string"
+        ? { name: place.name, lat: place.lat, lon: place.lon }
+        : {}),
+    };
+  }
+  return null;
+};
+
+/** La versión anterior guardaba `mode`, `provinceId` y `municipalityId`. */
+const migratePlace = (raw) => {
+  if (raw.place !== undefined) return raw.place;
+  if (raw.mode === "nearby") return { type: "gps" };
+  if (!raw.provinceId) return null;
+  return raw.municipalityId
+    ? { type: "town", id: raw.municipalityId, provinceId: raw.provinceId }
+    : { type: "province", id: raw.provinceId, provinceId: raw.provinceId };
+};
+
 const sanitize = (raw) => {
   const prefs = { ...DEFAULT_PREFS };
   if (!raw || typeof raw !== "object") return prefs;
 
-  if (Object.values(MODES).includes(raw.mode)) prefs.mode = raw.mode;
-  if (typeof raw.provinceId === "string") prefs.provinceId = raw.provinceId;
-  if (typeof raw.municipalityId === "string") prefs.municipalityId = raw.municipalityId;
+  prefs.place = sanitizePlace(migratePlace(raw));
   if (raw.fuel in FUELS) prefs.fuel = raw.fuel;
   if (Number.isFinite(raw.liters) && raw.liters > 0 && raw.liters <= 500) {
     prefs.liters = raw.liters;

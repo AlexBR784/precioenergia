@@ -1,17 +1,14 @@
 /* eslint-disable react/prop-types */
-import { useMemo, useState } from "react";
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
-import { alpha, keyframes } from "@mui/material/styles";
+import { useState } from "react";
+import { Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import CalendarIcon from "@mui/icons-material/CalendarViewWeekOutlined";
-import LuggageIcon from "@mui/icons-material/LuggageOutlined";
 
-import { fetchFuelDays, useFuelTrend } from "../../hooks/useFuelTrend";
-import { upcomingTravelPeak } from "../../utils/holidays";
+import { fetchFuelDays } from "../../hooks/useFuelTrend";
 import { formatEuros } from "../prices/priceFormat";
-import { cheapestWeekday, summarizeTrend } from "./fuelData";
+import { cheapestWeekday } from "./fuelData";
 import { formatLiterPrice, LITER_UNITS } from "./fuelFormat";
 import { t } from "../../i18n";
 import { formatDate, formatNumber } from "../../i18n/format";
@@ -22,12 +19,6 @@ const VERDICTS = {
   up: { color: "price.high", Icon: TrendingUpIcon },
   flat: { color: "text.secondary", Icon: TrendingFlatIcon },
 };
-
-/** La línea se descubre de izquierda a derecha, una sola vez. */
-const reveal = keyframes`
-  from { clip-path: inset(0 100% 0 0); }
-  to   { clip-path: inset(0 0 0 0); }
-`;
 
 const shortDate = (date) => formatDate(date, { day: "numeric", month: "short" });
 
@@ -84,8 +75,6 @@ function Sparkline({ trend, color }) {
           // Que el punto de hoy no quede cortado por el borde.
           mx: "6px",
           color,
-          animation: `${reveal} 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both`,
-          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       >
         <svg
@@ -119,13 +108,13 @@ function Sparkline({ trend, color }) {
             mt: "-5px",
             borderRadius: "50%",
             bgcolor: "currentColor",
-            boxShadow: (theme) => `0 0 0 3px ${alpha(theme.palette.background.paper, 1)}`,
+            boxShadow: (theme) => `0 0 0 3px ${theme.palette.background.default}`,
           }}
         />
       </Box>
       <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.75 }}>
         <Typography variant="caption" color="text.secondary" className="tabular">
-          {shortDate(points[0].date)} · {formatLiterPrice(points[0].average)}
+          {shortDate(points[0].date)}, {formatLiterPrice(points[0].average)}
         </Typography>
         <Typography variant="caption" className="tabular" sx={{ fontWeight: 700 }}>
           {t("fuel.trend.today", { price: formatLiterPrice(trend.last.average) })}
@@ -248,72 +237,50 @@ function WeekdayInsight({ provinceId, productId, provinceLabel }) {
  *
  * Compara siempre medias de provincia (el histórico del Ministerio va por
  * provincia), así que el punto de hoy es la media de toda la provincia y no la
- * de la zona filtrada. Es la tendencia reciente, no una predicción, y la nota
- * lo dice. Si el histórico no carga, la tarjeta no aparece.
+ * de la zona elegida. Es la tendencia reciente, no una predicción, y la nota
+ * lo dice. Si el histórico no carga (`trend` null), la sección no aparece.
  */
-export function FuelTrend({ provinceId, provinceLabel, productId, todayAverage, liters }) {
-  const { points } = useFuelTrend(provinceId, productId);
-
-  const trend = useMemo(() => {
-    if (!points?.length || !Number.isFinite(todayAverage)) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return summarizeTrend([...points, { date: today, average: todayAverage }]);
-  }, [points, todayAverage]);
-
+export function FuelTrend({ trend, advice, peak, provinceId, provinceLabel, productId, liters, headingRef }) {
   if (!trend) return null;
 
-  const peak = upcomingTravelPeak();
-  const verdict = VERDICTS[trend.direction];
-  const { Icon } = verdict;
+  const { Icon, color } = VERDICTS[trend.direction];
 
   return (
-    <Box component="section" aria-labelledby="fuel-trend-heading" sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        spacing={{ xs: 2, md: 4 }}
-        alignItems={{ xs: "stretch", md: "center" }}
-      >
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Stack direction="row" spacing={0.75} alignItems="center" sx={{ color: "text.secondary" }}>
-            <Icon sx={{ fontSize: 18, color: verdict.color }} aria-hidden="true" />
-            <Typography sx={{ color: "inherit" }}>{t("fuel.trend.kicker")}</Typography>
-          </Stack>
-          <Typography variant="h2" component="h2" id="fuel-trend-heading" sx={{ mt: 0.75 }}>
-            {t(`fuel.trend.${trend.direction}`)}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {rich(
-              t("fuel.trend.average", {
-                province: provinceLabel,
-                price: (
-                  <Box component="span" className="tabular" sx={{ color: "text.primary", fontWeight: 600 }}>
-                    {formatLiterPrice(trend.last.average)} {LITER_UNITS}
-                  </Box>
-                ),
-                comparison: comparison(trend, liters),
-              })
-            )}
-          </Typography>
-        </Box>
-
-        <Box sx={{ flexShrink: 0, width: { xs: "100%", md: 300 } }}>
-          <Sparkline trend={trend} color={verdict.color} />
-        </Box>
+    <Box component="section" aria-labelledby="fuel-trend-heading">
+      <Typography variant="h2" component="h2" id="fuel-trend-heading" ref={headingRef} tabIndex={-1} sx={{ scrollMarginTop: "88px", "&:focus": { outline: "none" } }}>
+        {t("fuel.trend.title")}
+      </Typography>
+      <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+        <Icon fontSize="small" sx={{ color, mt: "2px" }} aria-hidden="true" />
+        <Typography sx={{ fontWeight: 600 }}>{t(`fuel.trend.${advice}`)}</Typography>
       </Stack>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+        {rich(
+          t("fuel.trend.average", {
+            province: provinceLabel,
+            price: (
+              <Box component="span" className="tabular" sx={{ color: "text.primary", fontWeight: 600 }}>
+                {formatLiterPrice(trend.last.average)} {LITER_UNITS}
+              </Box>
+            ),
+            comparison: comparison(trend, liters),
+          })
+        )}
+      </Typography>
+
+      <Sparkline trend={trend} color={color} />
 
       {peak && (
-        <Alert severity="info" icon={<LuggageIcon fontSize="inherit" />} sx={{ mt: 2 }}>
+        <Typography variant="body2" sx={{ mt: 2 }}>
           {t("fuel.trend.peak", { date: formatDate(peak.date, { weekday: "long", day: "numeric" }), name: peak.name })}
-        </Alert>
+        </Typography>
       )}
 
-      <Box sx={{ mt: 2 }}>
-        <WeekdayInsight provinceId={provinceId} productId={productId} provinceLabel={provinceLabel} />
+      <Box sx={{ mt: 1.5 }}>
+        <WeekdayInsight key={`${provinceId}-${productId}`} provinceId={provinceId} productId={productId} provinceLabel={provinceLabel} />
       </Box>
-
-      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
-        {t("fuel.trend.note", { province: provinceLabel })}
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+        {t("fuel.trend.note")}
       </Typography>
     </Box>
   );

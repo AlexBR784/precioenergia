@@ -91,6 +91,9 @@ export const palette = {
 
     info: "#3C5A85",
 
+    /** Cartel de precios de Carburantes: tinta y cifras doradas, como el de una gasolinera. */
+    sign: { bg: "#1F2A3C", text: "#FFFFFF", price: "#F0C95A" },
+
     bg: "#F6F7F9",
     paper: "#FFFFFF",
     paperMuted: "#F1F3F5",
@@ -127,6 +130,8 @@ export const palette = {
     accentSoft: "#2A2619",
 
     info: "#8FA9CC",
+
+    sign: { bg: "#242C38", text: "#E7E9EC", price: "#E2C25B" },
 
     bg: "#0F1216",
     paper: "#161A20",

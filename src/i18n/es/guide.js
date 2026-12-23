@@ -16,7 +16,7 @@ export default {
     },
     discount: {
       title: "¿Tienes descuento en alguna marca?",
-      body: "Indica la marca y los céntimos por litro y el ranking se ordena por lo que pagarías de verdad.",
+      body: "Apúntalo aquí, con los céntimos por litro, y la lista se ordena por lo que pagarías de verdad.",
     },
     install: {
       title: "Tenla a mano",
@@ -70,7 +70,7 @@ export default {
       },
       fuel: {
         title: "Carburantes",
-        body: "Las gasolineras más baratas cerca de ti o en tu zona, con tus favoritas y tu descuento.",
+        body: "A qué gasolinera te compensa ir contando el viaje, con mapa, horarios y tu descuento.",
       },
       settings: {
         title: "Ajustes para todo",

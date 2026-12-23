@@ -47,6 +47,7 @@ export const createAppTheme = (mode = "light") => {
       // Claves propias
       price: t.price,
       priceSoft: t.priceSoft,
+      sign: t.sign,
       surfaceMuted: t.paperMuted,
       primarySoft: t.primarySoft,
       selected: t.selected,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 /**
- * Ubicación del usuario para "Cerca de mí".
+ * Ubicación del usuario para "Cerca de ti".
  *
  * Las coordenadas se quedan en el navegador: no se envían a ningún servidor
  * (solo se usan para elegir provincia y calcular distancias) y no se guardan
@@ -66,20 +66,23 @@ export const useGeolocation = () => {
 };
 
 /**
- * ¿El usuario ya dio permiso antes? Permite recuperar el modo "Cerca de mí"
- * al volver a la pestaña sin que el navegador lo vuelva a preguntar de golpe.
+ * ¿El usuario ya dio permiso antes? Permite recuperar "Cerca de ti" al volver
+ * a la pestaña sin que el navegador lo vuelva a preguntar de golpe. `null`
+ * mientras no se sabe, para no enseñar un instante la pantalla de bienvenida.
  */
 export const useGeolocationGranted = () => {
-  const [granted, setGranted] = useState(false);
+  const [granted, setGranted] = useState(null);
 
   useEffect(() => {
     let active = true;
+    if (!navigator.permissions?.query) {
+      setGranted(false);
+      return undefined;
+    }
     navigator.permissions
-      ?.query({ name: "geolocation" })
-      .then((result) => {
-        if (active) setGranted(result.state === "granted");
-      })
-      .catch(() => {});
+      .query({ name: "geolocation" })
+      .then((result) => active && setGranted(result.state === "granted"))
+      .catch(() => active && setGranted(false));
     return () => {
       active = false;
     };

@@ -55,11 +55,14 @@ export const titleCase = (text) =>
       if (/\d/.test(token)) return token.toUpperCase();
       const letters = token.replace(/[^\p{L}]/gu, "");
       const lower = token.toLowerCase();
-      if (SMALL_WORDS.has(lower)) return lower;
+      // También entre paréntesis: "PIRINEOS (DE LOS)".
+      if (SMALL_WORDS.has(lower.replace(/[(),]/g, ""))) return lower;
       if (letters.length <= 2) return token.toUpperCase();
       return lower.replace(/(^|[(\-/])(\p{L})/gu, (_, sep, char) => sep + char.toUpperCase());
     })
     .join("")
+    // "A 68" es la autovía, no la preposición.
+    .replace(/(^|[\s(])a (?=\d)/g, "$1A ")
     // La primera palabra siempre empieza en mayúscula, aunque sea "de" o "la".
     .replace(/^\p{L}/u, (char) => char.toUpperCase());
 
@@ -88,7 +91,8 @@ export const normalizeStation = (raw) => {
   return {
     id: String(raw.IDEESS),
     brand: brandOf(raw["Rótulo"]),
-    address: titleCase(raw["Dirección"]),
+    // Algunas acaban en coma, y detrás va el municipio.
+    address: titleCase(raw["Dirección"]).replace(/[\s,]+$/, ""),
     postalCode: raw["C.P."] ?? "",
     locality: titleCase(raw.Localidad),
     municipality: titleCase(raw.Municipio),
@@ -203,15 +207,22 @@ const parseTimes = (spec) => {
  * Convierte el texto libre del Ministerio ("L-V: 06:00-22:00; S-D: 07:00-22:00")
  * en tramos por día de la semana. Devuelve null si no se entiende nada, para
  * no afirmar "cerrada" cuando solo es un formato que no conocemos.
+ *
+ * Unas 500 gasolineras publican un único tramo con "L" ("L: 24H",
+ * "L: 06:00-22:00"): es el horario de todos los días mal rellenado, no una
+ * gasolinera que solo abre los lunes.
  */
 export const parseSchedule = (text) => {
   const week = Array.from({ length: 7 }, () => []);
   let understood = false;
+  const segments = String(text ?? "").split(";").filter((segment) => segment.trim());
 
-  for (const segment of String(text ?? "").split(";")) {
+  for (const segment of segments) {
     const colon = segment.indexOf(":");
     if (colon === -1) continue;
-    const days = parseDays(segment.slice(0, colon));
+    const spec = segment.slice(0, colon);
+    const everyDay = segments.length === 1 && spec.trim().toUpperCase() === "L";
+    const days = parseDays(everyDay ? "L-D" : spec);
     const times = parseTimes(segment.slice(colon + 1));
     if (!days || !times) continue;
     understood = true;
@@ -221,22 +232,59 @@ export const parseSchedule = (text) => {
   return understood ? week : null;
 };
 
-/** true / false según el horario, o null si no se puede saber. */
-export const isOpenNow = (text, now = new Date()) => {
+const DAY_MINUTES = 1440;
+const WEEK_MINUTES = 7 * DAY_MINUTES;
+
+/** Tramos de la semana en minutos desde el lunes a las 0:00, unidos si se tocan. */
+const weekRanges = (week) => {
+  const ranges = week
+    .flatMap((day, index) => day.map(([open, close]) => [index * DAY_MINUTES + open, index * DAY_MINUTES + close]))
+    .sort((a, b) => a[0] - b[0]);
+  return ranges.reduce((merged, [open, close]) => {
+    const last = merged[merged.length - 1];
+    // "00:00-23:59" es todo el día: un minuto de hueco no es un cierre.
+    if (last && open <= last[1] + 1) last[1] = Math.max(last[1], close);
+    else merged.push([open, close]);
+    return merged;
+  }, []);
+};
+
+/**
+ * Cómo está la gasolinera ahora, según su horario:
+ *
+ * - `{ state: "always" }`: abierta las 24 horas (o al menos un día entero más).
+ * - `{ state: "open", at }`: abierta hasta `at`.
+ * - `{ state: "closed", at, days }`: cerrada; abre a la hora `at`, dentro de
+ *   `days` días (0 = hoy).
+ * - `null` si el horario no se entiende.
+ *
+ * `at` es un Date. No tiene en cuenta los festivos: el Ministerio no los da.
+ */
+export const openStatus = (text, now = new Date()) => {
   const week = parseSchedule(text);
   if (!week) return null;
 
   const today = (now.getDay() + 6) % 7;
-  const yesterday = (today + 6) % 7;
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  const minute = today * DAY_MINUTES + now.getHours() * 60 + now.getMinutes();
+  const dateAt = (target) => {
+    const date = new Date(now);
+    date.setHours(0, target - today * DAY_MINUTES, 0, 0);
+    return date;
+  };
 
-  const openToday = week[today].some(([open, close]) => minutes >= open && minutes < close);
-  // El tramo de ayer que cruzó la medianoche sigue abierto esta madrugada.
-  const spillFromYesterday = week[yesterday].some(
-    ([, close]) => close > 1440 && minutes < close - 1440
-  );
+  // La semana siguiente también, para el domingo por la noche.
+  const base = weekRanges(week);
+  const ranges = weekRanges([[...base, ...base.map(([open, close]) => [open + WEEK_MINUTES, close + WEEK_MINUTES])]]);
+  // El último tramo del domingo puede acabar ya entrado el lunes.
+  const spill = base.find(([open, close]) => close > WEEK_MINUTES && minute < close - WEEK_MINUTES && open < WEEK_MINUTES);
+  const current = ranges.find(([open, close]) => minute >= open && minute < close) ?? (spill && [0, spill[1] - WEEK_MINUTES]);
 
-  return openToday || spillFromYesterday;
+  if (current) {
+    return current[1] - minute >= DAY_MINUTES ? { state: "always" } : { state: "open", at: dateAt(current[1]) };
+  }
+  const next = ranges.find(([open]) => open > minute);
+  if (!next) return null;
+  return { state: "closed", at: dateAt(next[0]), days: Math.floor(next[0] / DAY_MINUTES) - today };
 };
 
 // ---------------------------------------------------------------------------
@@ -244,8 +292,15 @@ export const isOpenNow = (text, now = new Date()) => {
 // ---------------------------------------------------------------------------
 
 /**
+ * De línea recta a carretera: en ciudad y alrededores el recorrido real es de
+ * media un 30 % más largo. Es una estimación, y la app lo dice.
+ */
+const ROAD_FACTOR = 1.3;
+
+/**
  * Gasolineras que pueden aparecer en el ranking: venta al público y con precio
- * del combustible elegido. Añade `price` y, si hay origen, `distanceKm`.
+ * del combustible elegido. Añade `price` y, si hay origen, `distanceKm` (la
+ * distancia estimada por carretera).
  */
 export const priceStations = (stations, fuel, origin = null) =>
   stations
@@ -256,7 +311,7 @@ export const priceStations = (stations, fuel, origin = null) =>
       price: station.prices[fuel],
       distanceKm:
         origin && station.lat != null && station.lon != null
-          ? haversineKm(origin.lat, origin.lon, station.lat, station.lon)
+          ? haversineKm(origin.lat, origin.lon, station.lat, station.lon) * ROAD_FACTOR
           : null,
     }));
 
@@ -364,19 +419,70 @@ export const cheapestWeekday = (points) => {
 export const fillCost = (price, liters) =>
   Number.isFinite(price) && Number.isFinite(liters) ? price * liters : null;
 
+/**
+ * Lo que de verdad cuesta repostar en cada gasolinera: llenar más el
+ * combustible de ir y volver. Añade `fill`, `trip`, `total` y si está abierta
+ * (`status`). Sin distancia (buscando en toda una provincia) el viaje es 0.
+ */
+export const withCosts = (priced, { liters, consumption, now }) =>
+  priced.map((station) => {
+    const fill = fillCost(station.price, liters);
+    const trip = ((station.distanceKm ?? 0) * 2 * consumption * station.price) / 100;
+    return { ...station, fill, trip, total: fill + trip, status: openStatus(station.schedule, now) };
+  });
+
 export const SORTS = {
+  VALUE: "value",
   PRICE: "price",
   DISTANCE: "distance",
 };
 
-/** Ordena por precio (desempate: más cerca) o por distancia (desempate: más barata). */
-export const sortStations = (priced, sort) =>
-  [...priced].sort((a, b) => {
-    const byPrice = a.price - b.price;
-    const byDistance = (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
-    if (sort === SORTS.DISTANCE) return byDistance || byPrice;
-    return byPrice || byDistance;
-  });
+/** En el móvil la lista y el mapa se alternan; en escritorio se ven a la vez. */
+export const VIEWS = { LIST: "list", MAP: "map" };
+
+const SORT_KEYS = {
+  [SORTS.VALUE]: ["total", "distanceKm"],
+  [SORTS.PRICE]: ["price", "distanceKm"],
+  [SORTS.DISTANCE]: ["distanceKm", "price"],
+};
+
+/** Ordena por lo que cuesta con el viaje, por precio o por distancia, con desempate. */
+export const sortStations = (stations, sort) => {
+  const [first, second] = SORT_KEYS[sort];
+  const compare = (a, b, key) => (a[key] ?? Infinity) - (b[key] ?? Infinity) || 0;
+  return [...stations].sort((a, b) => compare(a, b, first) || compare(a, b, second));
+};
+
+/**
+ * La recomendación y con qué se compara.
+ *
+ * `pick` es la de menor coste total entre las que no están cerradas ahora (si
+ * lo están todas, entre todas). Se compara con lo que haría el usuario sin
+ * mirar la app: ir a su gasolinera guardada más próxima o, si no tiene, a la
+ * más cercana. Lo de la más cercana solo vale con su ubicación (`exact`): desde
+ * el centro de un municipio no se sabe cuál es, y se compara con el precio
+ * medio de la zona.
+ */
+export const recommend = (stations, { favorites, liters, average, exact }) => {
+  if (!stations.length) return null;
+  const open = stations.filter((station) => station.status?.state !== "closed");
+  const candidates = open.length ? open : stations;
+  const pick = sortStations(candidates, SORTS.VALUE)[0];
+
+  const byDistance = sortStations(candidates, SORTS.DISTANCE);
+  const usual = byDistance.find((station) => favorites.includes(station.id));
+  if (usual && usual.id !== pick.id) {
+    return { pick, versus: { type: "usual", station: usual, saving: usual.total - pick.total } };
+  }
+  if (exact) {
+    const [nearest] = byDistance;
+    return nearest.id === pick.id
+      ? { pick, versus: { type: "isNearest" } }
+      : { pick, versus: { type: "nearest", station: nearest, saving: nearest.total - pick.total } };
+  }
+  // Con el viaje ya descontado: es lo que se ahorra de verdad.
+  return { pick, versus: { type: "average", saving: fillCost(average, liters) - pick.total } };
+};
 
 // ---------------------------------------------------------------------------
 // Tendencia

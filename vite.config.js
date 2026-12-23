@@ -15,7 +15,8 @@ import react from '@vitejs/plugin-react'
  *   Ministerio, en su dirección nueva y en la antigua de reserva). Si algún día se colara un script, no podría
  *   mandar datos a ningún otro sitio.
  * - img-src data: y blob:: iconos embebidos, el favicon con el precio y la
- *   descarga del CSV.
+ *   descarga del CSV. www.ign.es: las imágenes del mapa de gasolineras, del
+ *   Instituto Geográfico Nacional.
  * - worker-src 'self': el service worker (sw.js) que deja instalar la app y
  *   abrirla sin conexión.
  * frame-ancestors no funciona en <meta>; el clickjacking no se puede cerrar
@@ -25,7 +26,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://www.ign.es",
   "font-src 'self'",
   "connect-src 'self' https://apidatos.ree.es https://energia.serviciosmin.gob.es https://sedeaplicaciones.minetur.gob.es",
   "manifest-src 'self'",

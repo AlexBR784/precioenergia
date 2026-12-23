@@ -29,14 +29,19 @@ del Ministerio para la Transición Ecológica, ambos sin necesidad de clave.
   y el desglose hora a hora de Precios la usa para el coste de cada hora.
 
 **Carburantes**
-- Precio de Gasolina 95, Gasóleo A y GLP (y Gasolina 98, 95 Premium y Gasóleo Premium) en las
-  gasolineras de tu zona: por provincia/municipio, o «Cerca de mí» con radio configurable.
-- Cabecera con la gasolinera más barata, lo que cuesta llenar el depósito (litros editables y
-  guardados) frente a la media, y la distribución de precios de la zona.
-- Ranking con la diferencia frente a la más barata, distancia, horario («abierta ahora», mejor
-  esfuerzo según el texto del Ministerio) y enlace «Cómo llegar». Filtros por marca y «solo
-  abiertas ahora».
-- La ubicación solo se usa en el navegador: no se envía ni se guarda.
+- La primera vez pregunta qué combustible usas y dónde repostas: con tu ubicación, un municipio, un
+  código postal o una provincia entera. Después se entra directo a la respuesta.
+- Recomienda una gasolinera: la que menos cuesta contando lo que se llena **y** el combustible de ir
+  y volver (distancia en línea recta × 1,3), entre las que están abiertas. La compara con tu
+  habitual, con la más cercana o con el precio medio de la zona.
+- Lista y mapa con los precios (lista o mapa en el móvil, los dos a la vez en escritorio), por lo
+  que compensa, por precio o por distancia; filtros de distancia, marca y «abiertas ahora». Al abrir
+  una fila salen el desglose, el horario, los demás combustibles y el AdBlue.
+- «Tu coche»: litros, consumo y el descuento de tu tarjeta o app, que los precios oficiales no traen.
+- «¿Lleno ahora o espero?» con la tendencia de 14 días, y lo que cuesta un viaje frente a hacerlo en
+  un eléctrico cargado en casa.
+- La ubicación no se guarda ni se envía al Ministerio. El mapa sí pide al Instituto Geográfico
+  Nacional las imágenes de la zona que se ve.
 
 Las tres pestañas soportan modo claro / oscuro / según el sistema (persistido en `localStorage`).
 
@@ -65,8 +70,8 @@ src/
                     tramos baratos (cheapRanges.js) que usa la pestaña de consejos
     recommendations/ pestaña de consejos: motor de reglas (dayInsights.js), el plan del día con su
                      carita (DayPlan.jsx, MoodFace.jsx) y «¿Cuándo lo enciendo?» (WhenToRun.jsx)
-    fuel/            pestaña de carburantes: lógica pura (fuelData.js), provincias, filtros,
-                     cabecera con la distribución de precios y ranking de gasolineras
+    fuel/            pestaña de carburantes: lógica pura (fuelData.js), buscador de lugares
+                     (places.js), recomendación (BestPick.jsx), lista y mapa (StationMap.jsx)
   components/        piezas compartidas: selector de día, gráfica de precios, mascota, estados
                      vacío/error…
   hooks/              useEnergyCost, useDailyBaseline, usePowerKw, usePriceStats, useNow,
@@ -106,7 +111,15 @@ Ecológica (`energia.serviciosmin.gob.es/ServiciosRESTCarburantes`, el de
 En 2026 se mudó desde `sedeaplicaciones.minetur.gob.es`, que devuelve 503; la app la sigue
 probando de reserva si la nueva falla.
 Como el listado de toda España pesa unos 12 MB, solo se pide la provincia elegida (≈0,3–1 MB) y se
-cachea 15 minutos; con «Cerca de mí» se piden las dos provincias más próximas a tu ubicación.
+cachea 15 minutos; si el sitio elegido está cerca de un límite provincial se piden también las
+provincias vecinas que entran en la distancia elegida.
+
+El buscador usa un índice propio de municipios y códigos postales con gasolinera
+(`src/features/fuel/places.json`), sacado de las coordenadas del mismo listado. Se regenera con
+`node scripts/build-places.mjs`; basta con hacerlo de vez en cuando.
+
+El mapa usa las teselas del [Instituto Geográfico Nacional](https://www.ign.es/) (`IGNBaseTodo`,
+CC BY 4.0, sin clave) con [Leaflet](https://leafletjs.com/), que solo se descarga al ver el mapa.
 
 El endpoint `precios-mercados-tiempo-real` devuelve **dos** series: `PVPC` (horaria) y
 `Precio mercado spot` (cuartohoraria). La app consume la primera, así que los precios que muestra
