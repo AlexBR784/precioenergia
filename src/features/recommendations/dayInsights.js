@@ -53,6 +53,7 @@ const BLOCK_RATIO = 0.85;
  * No se busca precio cero: la serie es PVPC, que lleva peajes y cargos dentro y
  * por eso tiene suelo. En 169 días revisados no hubo ni una hora a 0 o menos,
  * pero sí 5 días con horas por debajo de 10 €/MWh, todos en pleno verano solar.
+ * El umbral es sin impuestos; si los precios los llevan, sube con ellos.
  */
 const ALMOST_FREE = 10;
 
@@ -213,8 +214,8 @@ const worstWindow = ({ valley, isFlat, units, currentHour, stats }) => {
 };
 
 
-const freeHours = ({ energyCost, units }) => {
-  const cheapEnough = energyCost.filter((item) => item.value <= ALMOST_FREE);
+const freeHours = ({ energyCost, units, priceFactor }) => {
+  const cheapEnough = energyCost.filter((item) => item.value <= ALMOST_FREE * priceFactor);
   if (!cheapEnough.length) return null;
 
   const hours = cheapEnough
@@ -346,6 +347,7 @@ const buildVerdict = ({ stats, baseline, sampleDays, units, when }) => {
  * @param {number|null} params.baseline media de los días previos
  * @param {number} params.sampleDays días que componen el baseline
  * @param {string} params.units unidad de visualización (UNITS.MWH | UNITS.KWH)
+ * @param {number} params.priceFactor impuestos ya incluidos en los precios (1 = sin ellos)
  * @param {boolean} params.isFuture la fecha mostrada es posterior a hoy
  * @param {Date} params.now reloj inyectado, para que el texto no envejezca solo
  * @returns {{verdict: object|null, insights: Array}}
@@ -356,6 +358,7 @@ export const buildInsights = ({
   baseline = null,
   sampleDays = 0,
   units,
+  priceFactor = 1,
   isFuture = false,
   now = new Date(),
 }) => {
@@ -372,6 +375,7 @@ export const buildInsights = ({
     baseline,
     sampleDays,
     units,
+    priceFactor,
     isFuture,
     when: stats.isToday ? "today" : isFuture ? "future" : "past",
     currentHour,

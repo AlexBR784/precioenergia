@@ -1,4 +1,4 @@
-import { hourOf } from "../../hooks/usePriceStats";
+import { hourLabel, hourOf } from "../../hooks/usePriceStats";
 import { t } from "../../i18n";
 
 /**
@@ -66,14 +66,12 @@ export const findRanges = (
 /**
  * Formatea una ventana como "11:00 – 14:00".
  *
- * La hora de fin no se reduce módulo 24: una ventana que cubre el día entero
- * termina a las "24:00", no a las "00:00" (que la haría parecer de duración
- * cero).
+ * Una ventana que acaba con el día termina a las "24:00", no a las "00:00": la
+ * que lo cubre entero parecería de duración cero.
  */
 export const formatRangeLabel = (range) => {
   if (!range) return "—";
-  const pad = (hour) => `${String(hour).padStart(2, "0")}:00`;
-  return `${pad(range.startHour)} – ${pad(range.endHour)}`;
+  return `${hourLabel(range.startHour)} – ${hourLabel(range.endHour, { end: true })}`;
 };
 
 /** Situación de la ventana respecto a la hora actual. */

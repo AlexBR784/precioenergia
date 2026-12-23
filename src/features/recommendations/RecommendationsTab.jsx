@@ -26,6 +26,7 @@ import { t } from "../../i18n";
  */
 export function RecommendationsTab({
   energyCost,
+  tomorrow,
   loading,
   timeoutFlag,
   noData,
@@ -44,10 +45,10 @@ export function RecommendationsTab({
   // Con tramos o precio fijo, lo primero es lo que decide su factura. Sin saber
   // la tarifa se pregunta después de los aparatos: la pregunta ocupaba la
   // pantalla entera del móvil y tapaba lo que se viene a buscar.
-  const { prefs } = useEnergyPrefs();
+  const { prefs, priceFactor } = useEnergyPrefs();
   const otherTariff = prefs.tariff === TARIFFS.PERIODS || prefs.tariff === TARIFFS.FIXED;
 
-  const stats = usePriceStats(energyCost, date);
+  const stats = usePriceStats(energyCost, date, tomorrow);
   const isFuture = useMemo(() => dayjs(date).isAfter(dayjs(), "day"), [date]);
   const isTomorrow = useMemo(() => dayjs(date).isSame(dayjs().add(1, "day"), "day"), [date]);
 
@@ -62,6 +63,7 @@ export function RecommendationsTab({
         baseline,
         sampleDays,
         units,
+        priceFactor,
         isFuture,
         now,
       }),
@@ -71,6 +73,7 @@ export function RecommendationsTab({
       baseline,
       sampleDays,
       units,
+      priceFactor,
       isFuture,
       now,
     ]
@@ -135,7 +138,14 @@ export function RecommendationsTab({
     );
   }
 
-  if (loading) return <RecommendationsSkeleton />;
+  if (loading) {
+    return (
+      <Stack spacing={{ xs: 4, md: 5 }}>
+        {dateControl}
+        <RecommendationsSkeleton />
+      </Stack>
+    );
+  }
 
   const showTomorrow = () => onDateChange(dayjs().add(1, "day"));
   const tariffAdvice = <TariffAdvice date={date} isToday={stats.isToday} now={now} onOpenBill={onOpenBill} />;
@@ -149,7 +159,10 @@ export function RecommendationsTab({
 
       {/* La respuesta concreta ("la lavadora, a las 15:00"), lo primero. */}
       <WhenToRun
+        // Otro día es otra respuesta: la hora elegida a mano no se arrastra.
+        key={dayjs(date).format("YYYY-MM-DD")}
         energyCost={energyCost}
+        rows={stats.horizon}
         units={units}
         isToday={stats.isToday}
         date={date}

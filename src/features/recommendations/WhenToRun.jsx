@@ -3,14 +3,13 @@ import { useMemo, useState } from "react";
 import {
   Box,
   Button,
-  Chip,
   IconButton,
   InputAdornment,
+  Link,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -18,20 +17,17 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CheckIcon from "@mui/icons-material/Check";
 import EventIcon from "@mui/icons-material/EventAvailableOutlined";
 import ShareIcon from "@mui/icons-material/ShareOutlined";
-import TuneIcon from "@mui/icons-material/TuneOutlined";
-import LaundryIcon from "@mui/icons-material/LocalLaundryServiceOutlined";
-import DishwasherIcon from "@mui/icons-material/FlatwareOutlined";
-import DryerIcon from "@mui/icons-material/DryCleaningOutlined";
-import OvenIcon from "@mui/icons-material/MicrowaveOutlined";
-import WaterHeaterIcon from "@mui/icons-material/HotTubOutlined";
-import CarIcon from "@mui/icons-material/ElectricCarOutlined";
 
 import { usePowerKw, readStoredPower } from "../../hooks/usePowerKw";
 import { TARIFFS, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { useNow } from "../../hooks/useNow";
 import { downloadIcs } from "../../utils/calendar";
 import { shareText } from "../../utils/share";
-import { hourOf } from "../../hooks/usePriceStats";
+import { hourLabel, hourOf } from "../../hooks/usePriceStats";
+import { ClockTurns, SlotClock } from "../../components/DayClock";
+import { clockTurns, turnOf } from "../../components/clockGeometry";
+import TextTab from "../../components/TextTab";
+import { goldLink } from "../../theme/sx";
 import { findRanges, formatRangeLabel, rangeStatus } from "../prices/cheapRanges";
 import { euroCost, formatEuros, formatPriceWithUnits } from "../prices/priceFormat";
 import { t } from "../../i18n";
@@ -53,12 +49,12 @@ import Hint from "../../guide/Hint";
  * https://www.ocu.org/vivienda-y-energia/equipamiento-hogar/consejos/electrodomesticos-cuanto-consumen
  */
 const APPLIANCES = [
-  { id: "washer", hours: 2, kwh: 1, Icon: LaundryIcon },
-  { id: "dishwasher", hours: 2, kwh: 0.8, Icon: DishwasherIcon },
-  { id: "dryer", hours: 1, kwh: 2, Icon: DryerIcon },
-  { id: "oven", hours: 1, kwh: 0.9, Icon: OvenIcon },
-  { id: "heater", hours: 3, kwh: 4.5, Icon: WaterHeaterIcon },
-  { id: "ev", hours: 4, kwh: 29.6, Icon: CarIcon },
+  { id: "washer", hours: 2, kwh: 1 },
+  { id: "dishwasher", hours: 2, kwh: 0.8 },
+  { id: "dryer", hours: 1, kwh: 2 },
+  { id: "oven", hours: 1, kwh: 0.9 },
+  { id: "heater", hours: 3, kwh: 4.5 },
+  { id: "ev", hours: 4, kwh: 29.6 },
 ].map((appliance) => ({
   ...appliance,
   /** Potencia media durante el uso: con ella se calcula el coste por horas. */
@@ -86,11 +82,6 @@ const MAX_HOURS = 12;
  * elige a propósito, y salían ahorros del 90 % que no se iban a dar.
  */
 const HOME_HOUR = 19;
-/** Horas de separación mínima para que la alternativa sea "otro momento" y no la misma franja movida. */
-const ALTERNATIVE_GAP = 2;
-const TICKS = [0, 6, 12, 18, 24];
-
-const hhmm = (hour) => `${String(hour).padStart(2, "0")}:00`;
 
 /** Coste de empezar a una hora concreta, si la franja entera cabe en el día. */
 const costFrom = (energyCost, startHour, hours, kw) => {
@@ -103,78 +94,25 @@ const costFrom = (energyCost, startHour, hours, kw) => {
 };
 
 /**
- * El día en 24 barras (el precio de cada hora) con la franja elegida en
- * dorado y lo que ya ha pasado, atenuado. Enseña por qué esa hora es la buena
- * sin tener que ir a la pestaña de precios.
- */
-function DayBars({ energyCost, best, isToday, currentHour }) {
-  const values = energyCost.map((item) => item.value);
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min || 1;
-
-  return (
-    <Box>
-      <Box
-        role="img"
-        aria-label={t("tips.when.chart", { range: formatRangeLabel(best) })}
-        sx={{ display: "flex", alignItems: "flex-end", gap: "2px", height: 64 }}
-      >
-        {energyCost.map((item) => {
-          const hour = hourOf(item.datetime);
-          const inBest = hour >= best.startHour && hour < best.endHour;
-          const past = isToday && hour < currentHour;
-          return (
-            <Box
-              key={item.datetime}
-              sx={{
-                flex: 1,
-                height: `${12 + ((item.value - min) / span) * 88}%`,
-                borderRadius: "3px 3px 0 0",
-                bgcolor: inBest ? "secondary.main" : (theme) => alpha(theme.palette.text.primary, 0.16),
-                opacity: past && !inBest ? 0.45 : 1,
-                transition: "background-color 200ms ease",
-              }}
-            />
-          );
-        })}
-      </Box>
-      <Box aria-hidden="true" sx={{ position: "relative", height: 16, mt: 0.5 }}>
-        {TICKS.map((tick) => (
-          <Typography
-            key={tick}
-            variant="caption"
-            color="text.secondary"
-            sx={{
-              position: "absolute",
-              left: `${(tick / 24) * 100}%`,
-              transform: tick === 0 ? "none" : tick === 24 ? "translateX(-100%)" : "translateX(-50%)",
-            }}
-          >
-            {String(tick).padStart(2, "0")}
-          </Typography>
-        ))}
-      </Box>
-    </Box>
-  );
-}
-
-/**
- * "Cuándo poner cada aparato": eliges qué quieres poner y la respuesta va primero
- * ("Mejor hora para empezar: 12:00"), con lo que cuesta y lo que ahorras en
- * euros frente a ponerlo al llegar a casa. Debajo, el día en barras para ver
- * por qué, las acciones (calendario, compartir) junto a la hora que añaden y
- * una sola alternativa que de verdad sea otro momento del día.
+ * "Cuándo poner cada aparato": eliges qué quieres poner y el reloj marca en
+ * dorado la mejor hora para empezar, con lo que cuesta y lo que ahorras en
+ * euros frente a ponerlo al llegar a casa. Si esa hora no viene bien, la marca
+ * se lleva a otra y se ve cuánto más cuesta; el calendario y compartir van
+ * siempre con la hora marcada.
  *
- * Con el día de hoy siempre se mira desde ahora; para el resto, "Mañana".
+ * Con el día de hoy siempre se mira desde ahora; para el resto, "Mañana". Por la
+ * noche, `rows` sigue con las primeras horas de mañana y también cuentan.
  *
  * Abre Consejos, así que `divider` solo se pide si lleva algo encima. Mientras
  * no se sepa que la tarifa es PVPC, el subtítulo dice para cuál son los números.
  */
-export function WhenToRun({ energyCost, units, isToday, date, divider = false, onShowTomorrow }) {
+export function WhenToRun({ energyCost, rows, units, isToday, date, divider = false, onShowTomorrow }) {
   const { prefs } = useEnergyPrefs();
   // El aparato elegido, o `null` con "Otro" (duración y potencia a mano).
   const [applianceId, setApplianceId] = useState(initialAppliance);
   const [hours, setHours] = useState(2);
+  // La hora a la que se ha llevado la marca; `null`, la mejor.
+  const [chosenStart, setChosenStart] = useState(null);
   const [copied, setCopied] = useState(false);
   const [calendarButton, setCalendarButton] = useState(null);
   // La pista del calendario espera a que se elija algo: al abrir la sección
@@ -185,15 +123,13 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
   const { powerKw, setPowerKw } = usePowerKw();
   const [powerText, setPowerText] = useState(() => String(readStoredPower().value).replace(".", ","));
 
-  const currentHour = useNow().getHours();
+  const now = useNow();
+  const currentHour = now.getHours();
 
   const maxHours = useMemo(() => {
-    const total = energyCost?.length || 24;
-    const available = isToday
-      ? energyCost?.filter((item) => hourOf(item.datetime) >= currentHour).length ?? total
-      : total;
+    const available = isToday ? rows.filter((item) => hourOf(item.datetime) >= currentHour).length : rows.length;
     return Math.max(1, Math.min(MAX_HOURS, available));
-  }, [energyCost, isToday, currentHour]);
+  }, [rows, isToday, currentHour]);
 
   const appliance = APPLIANCES.find((item) => item.id === applianceId) ?? null;
   const showCustom = !appliance;
@@ -205,19 +141,29 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
   const effectiveHours = appliance ? appliance.hours : Math.min(hours, maxHours);
 
   const ranges = useMemo(
-    () => findRanges(energyCost, { hours: effectiveHours, onlyFuture: isToday, currentHour, topN: 48 }).best,
-    [energyCost, effectiveHours, isToday, currentHour]
+    () => findRanges(rows, { hours: effectiveHours, onlyFuture: isToday, currentHour, topN: 48 }).best,
+    [rows, effectiveHours, isToday, currentHour]
   );
   const bestRange = ranges[0];
-  const alternative = bestRange
-    ? ranges.find(
-        (range) =>
-          range.startHour >= bestRange.endHour + ALTERNATIVE_GAP || range.endHour <= bestRange.startHour - ALTERNATIVE_GAP
-      )
-    : null;
+  // Si la hora elegida ya no vale (ha pasado, o el aparato nuevo no cabe), la mejor.
+  const range = ranges.find((item) => item.startHour === chosenStart) ?? bestRange;
+  const isBest = range === bestRange;
+  const starts = useMemo(() => ranges.map((item) => item.startHour).sort((a, b) => a - b), [ranges]);
+
+  const position = isToday ? currentHour + now.getMinutes() / 60 : null;
+  const turns = clockTurns(rows, position);
+  const turnIndex = range ? turnOf(turns, range.startHour) : 0;
+  /** La mejor hora de cada vuelta del reloj, si el aparato cabe en ella. */
+  const bestOfTurn = turns.map((_, index) => ranges.find((item) => turnOf(turns, item.startHour) === index));
+
+  const chooseStart = (hour) => {
+    setTouched(true);
+    setChosenStart(hour === bestRange.startHour ? null : hour);
+  };
 
   const chooseAppliance = (next) => {
     setTouched(true);
+    setChosenStart(null);
     setApplianceId(next.id);
     setHours(next.hours);
     setPowerKw(next.kw);
@@ -231,7 +177,8 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
     if (Number.isFinite(parsed) && parsed > 0) setPowerKw(parsed);
   };
 
-  const status = bestRange ? rangeStatus(bestRange, currentHour, isToday) : null;
+  const status = range ? rangeStatus(range, currentHour, isToday) : null;
+  const cost = range ? euroCost(range.sumPrice, kw) : null;
   const bestCost = bestRange ? euroCost(bestRange.sumPrice, kw) : null;
   const taskName = appliance ? appliance.label : t("tips.when.genericAppliance", { kw: formatNumber(kw) });
   /** De qué consumo sale el coste: "≈ 1 kWh en 2 h" o, a mano, "2 h a 2 kW". */
@@ -246,7 +193,7 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
     const minimum = 0.01;
     const home = bestRange.startHour !== HOME_HOUR ? costFrom(energyCost, HOME_HOUR, effectiveHours, kw) : null;
     if (home != null && home - bestCost >= minimum) {
-      return t("tips.when.vsEvening", { amount: formatEuros(home - bestCost), time: hhmm(HOME_HOUR) });
+      return t("tips.when.vsEvening", { amount: formatEuros(home - bestCost), time: hourLabel(HOME_HOUR) });
     }
     const average = energyCost.reduce((sum, item) => sum + item.value, 0) / energyCost.length;
     const typical = euroCost(average * effectiveHours, kw);
@@ -254,15 +201,31 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
     return null;
   }, [bestRange, bestCost, energyCost, effectiveHours, kw]);
 
+  /** Por qué esa hora: la mejor y lo que ahorra, o cuánto más cuesta que la mejor. */
+  const reason = () => {
+    if (!isBest) {
+      return t("tips.when.moreThanBest", {
+        amount: formatEuros(cost - bestCost),
+        time: hourLabel(bestRange.startHour),
+      });
+    }
+    const last = hourOf(rows[rows.length - 1].datetime) + 1;
+    const best =
+      last > 24
+        ? t("tips.when.bestNight", { time: hourLabel(last) })
+        : t(isToday ? "tips.when.bestToday" : "tips.when.bestDay");
+    return savingText ? `${best}: ${savingText}.` : `${best}.`;
+  };
+
   // Compartir con el menú del sistema (WhatsApp…) o, en escritorio, copiar.
-  const shareBest = async () => {
-    if (!bestRange) return;
+  const shareRange = async () => {
+    if (!range) return;
     const text = t("tips.when.shareLines", {
       task: taskName,
-      range: formatRangeLabel(bestRange),
+      range: formatRangeLabel(range),
       hours: effectiveHours,
-      price: formatPriceWithUnits(bestRange.avgPrice, units),
-      cost: formatEuros(bestCost),
+      price: formatPriceWithUnits(range.avgPrice, units),
+      cost: formatEuros(cost),
       load,
     }).join("\n");
     const result = await shareText({ title: t("tips.when.shareTitle"), text });
@@ -274,32 +237,23 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
 
   // Evento con aviso 10 minutos antes: sustituye a una notificación.
   const addToCalendar = () => {
-    if (!bestRange) return;
+    if (!range) return;
     const start = new Date(date ?? Date.now());
-    start.setHours(bestRange.startHour, 0, 0, 0);
+    start.setHours(range.startHour, 0, 0, 0);
     const end = new Date(start);
-    end.setHours(start.getHours() + (bestRange.endHour - bestRange.startHour));
-    downloadIcs(`${taskName} ${formatRangeLabel(bestRange).replace(/\s/g, "")}.ics`, {
-      title: t("tips.when.calendarTitle", { task: taskName }),
+    end.setHours(start.getHours() + (range.endHour - range.startHour));
+    downloadIcs(`${taskName} ${formatRangeLabel(range).replace(/\s/g, "")}.ics`, {
+      // "Hora barata" solo si lo es: a la hora elegida a mano, el aparato y ya.
+      title: isBest ? t("tips.when.calendarTitle", { task: taskName }) : taskName,
       start,
       end,
       description: t("tips.when.calendarBody", {
-        price: formatPriceWithUnits(bestRange.avgPrice, units),
-        cost: formatEuros(bestCost),
+        price: formatPriceWithUnits(range.avgPrice, units),
+        cost: formatEuros(cost),
         load,
       }),
     });
   };
-
-  const chipSx = (selected) => ({
-    height: 36,
-    px: 0.5,
-    borderColor: selected ? "secondary.main" : "divider",
-    bgcolor: selected ? "selected" : "transparent",
-    color: selected ? "text.primary" : "text.secondary",
-    fontWeight: selected ? 600 : 400,
-    "& .MuiChip-icon": { color: "inherit" },
-  });
 
   return (
     <Box
@@ -318,36 +272,27 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
         direction="row"
         flexWrap="wrap"
         useFlexGap
-        spacing={1}
-        sx={{ mt: 2 }}
+        columnGap={2.5}
+        sx={{ mt: 1 }}
         role="group"
         aria-label={t("tips.when.appliance")}
       >
-        {APPLIANCES.map((item) => {
-          const { Icon } = item;
-          const selected = item.id === applianceId;
-          return (
-            <Chip
-              key={item.id}
-              icon={<Icon fontSize="small" />}
-              label={selected ? `${item.label} · ${item.hours} h` : item.label}
-              onClick={() => chooseAppliance(item)}
-              variant="outlined"
-              aria-pressed={selected}
-              sx={chipSx(selected)}
-            />
-          );
-        })}
-        <Chip
-          icon={<TuneIcon fontSize="small" />}
-          label={t("tips.when.other")}
-          onClick={() => setApplianceId(null)}
-          variant="outlined"
-          aria-pressed={showCustom}
+        {APPLIANCES.map((item) => (
+          <TextTab key={item.id} selected={item.id === applianceId} onClick={() => chooseAppliance(item)}>
+            {item.label}
+          </TextTab>
+        ))}
+        <TextTab
+          selected={showCustom}
           aria-expanded={showCustom}
           aria-controls="when-custom"
-          sx={chipSx(showCustom)}
-        />
+          onClick={() => {
+            setApplianceId(null);
+            setChosenStart(null);
+          }}
+        >
+          {t("tips.when.other")}
+        </TextTab>
       </Stack>
 
       {/* "Otro": duración y potencia a mano, solo si hacen falta. */}
@@ -408,84 +353,99 @@ export function WhenToRun({ energyCost, units, isToday, date, divider = false, o
       )}
 
       {/* --- Respuesta --- */}
-      {bestRange ? (
+      {range ? (
         <Box
-          aria-live="polite"
           sx={{
-            mt: 2.5,
-            pt: 2.5,
-            borderTop: 1,
-            borderColor: "divider",
+            mt: 3,
             display: "grid",
-            gap: { xs: 2.5, md: 4 },
-            gridTemplateColumns: { xs: "1fr", md: "minmax(0, 5fr) minmax(0, 7fr)" },
+            columnGap: 9,
+            rowGap: 3.5,
             alignItems: "center",
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 6fr)" },
           }}
         >
           <Box sx={{ minWidth: 0 }}>
-            <Typography color="text.secondary">
-              {t("tips.when.start")}
-            </Typography>
-            <Stack direction="row" spacing={1.25} alignItems="baseline" flexWrap="wrap" useFlexGap>
-              <Typography className="tabular" sx={{ fontSize: { xs: "2.25rem", sm: "2.5rem" }, fontWeight: 700, lineHeight: 1.1 }}>
-                {hhmm(bestRange.startHour)}
-              </Typography>
-              <Typography color="text.secondary" className="tabular">
-                {t("tips.when.until", { time: hhmm(bestRange.endHour) })}
-              </Typography>
-              {status && (
-                <Typography variant="body2" sx={{ color: status.color, fontWeight: 600 }}>
-                  · {status.label.toLocaleLowerCase()}
-                </Typography>
-              )}
-            </Stack>
-            <Typography sx={{ mt: 1, fontWeight: 600 }} className="tabular">
-              {t("tips.when.costLine", { cost: formatEuros(bestCost) })}
-            </Typography>
-            {savingText && (
-              <Typography variant="body2" sx={{ color: "price.cheapest", fontWeight: 600 }} className="tabular">
-                {savingText}
-              </Typography>
+            <SlotClock
+              rows={rows}
+              turn={turns[turnIndex]}
+              now={position}
+              start={range.startHour}
+              end={range.endHour}
+              starts={starts}
+              onStartChange={chooseStart}
+              top={status?.label ?? t("tips.when.startAt")}
+              value={hourLabel(range.startHour)}
+              // Al mover la marca, lo que importa es cuánto más cuesta.
+              bottom={
+                cost - bestCost >= 0.001
+                  ? t("tips.when.dearerBy", { amount: formatEuros(cost - bestCost) })
+                  : t("tips.when.until", { time: hourLabel(range.endHour, { end: true }) })
+              }
+              label={t("tips.when.clock")}
+              valueText={`${formatRangeLabel(range)}, ${formatEuros(cost)}`}
+            />
+            {bestOfTurn.every(Boolean) && (
+              <ClockTurns
+                turns={turns}
+                turn={turnIndex}
+                onTurn={(index) => chooseStart(bestOfTurn[index].startHour)}
+              />
             )}
-            <Typography variant="caption" color="text.secondary" component="p" className="tabular" sx={{ mt: 0.25 }}>
-              {load} ·{" "}
-              {t("tips.when.average", { price: formatPriceWithUnits(bestRange.avgPrice, units) })}
-            </Typography>
+            {/* Pegado al reloj: debajo del texto, en el móvil, no se llegaba a ver. */}
+            <Box sx={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+              {isBest ? (
+                <Typography variant="body2" color="text.secondary">
+                  {starts.length > 1 && t("tips.when.dragHint")}
+                </Typography>
+              ) : (
+                <Link component="button" type="button" onClick={() => setChosenStart(null)} sx={goldLink}>
+                  {t("tips.when.backBest", { time: hourLabel(bestRange.startHour) })}
+                </Link>
+              )}
+            </Box>
           </Box>
 
-          <DayBars energyCost={energyCost} best={bestRange} isToday={isToday} currentHour={currentHour} />
-
-          <Stack
-            direction="row"
-            spacing={1}
-            alignItems="center"
-            flexWrap="wrap"
-            useFlexGap
-            sx={{ gridColumn: "1 / -1", ml: -0.5, rowGap: 0.5 }}
-          >
-            {/* Solo si la franja aún no ha pasado: un aviso para algo pasado no sirve. */}
-            {(!isToday || bestRange.endHour > currentHour) && (
-              <Button ref={setCalendarButton} size="small" onClick={addToCalendar} startIcon={<EventIcon />}>
-                {t("tips.when.calendar")}
-              </Button>
-            )}
-            <Hint id="calendar" anchor={calendarButton} enabled={touched} />
-            <Button
-              size="small"
-              onClick={shareBest}
-              startIcon={copied ? <CheckIcon /> : navigator.share ? <ShareIcon /> : <ContentCopyIcon />}
-            >
-              {copied ? t("common.actions.copied") : navigator.share ? t("common.actions.share") : t("common.actions.copy")}
-            </Button>
-            {alternative && (
-              <Typography variant="body2" color="text.secondary" className="tabular" sx={{ ml: { sm: "auto" }, pl: 0.5 }}>
-                {t("tips.when.alternative", {
-                  range: formatRangeLabel(alternative),
-                  cost: formatEuros(euroCost(alternative.sumPrice, kw)),
-                })}
+          <Box sx={{ minWidth: 0 }}>
+            <Box aria-live="polite" className="tabular">
+              <Typography
+                sx={{
+                  fontSize: { xs: "1.5rem", md: "1.75rem" },
+                  fontWeight: 500,
+                  lineHeight: 1.25,
+                  letterSpacing: "-0.015em",
+                }}
+              >
+                {t("tips.when.costLine", { cost: formatEuros(cost) })}
               </Typography>
-            )}
-          </Stack>
+              {/* Alto para dos líneas: al mover la marca, lo de debajo no salta. */}
+              <Typography
+                color="text.secondary"
+                sx={{ mt: 1, minHeight: "3.2em", lineHeight: 1.6, maxWidth: "52ch", textWrap: "pretty" }}
+              >
+                {reason()}
+              </Typography>
+            </Box>
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1, ml: -0.5 }}>
+              {/* Solo si la franja aún no ha pasado: un aviso para algo pasado no sirve. */}
+              {(!isToday || range.endHour > currentHour) && (
+                <Button ref={setCalendarButton} size="small" onClick={addToCalendar} startIcon={<EventIcon />}>
+                  {t("tips.when.calendar")}
+                </Button>
+              )}
+              <Hint id="calendar" anchor={calendarButton} enabled={touched} />
+              <Button
+                size="small"
+                onClick={shareRange}
+                startIcon={copied ? <CheckIcon /> : navigator.share ? <ShareIcon /> : <ContentCopyIcon />}
+              >
+                {copied ? t("common.actions.copied") : navigator.share ? t("common.actions.share") : t("common.actions.copy")}
+              </Button>
+            </Stack>
+            {/* De qué consumo sale el coste. */}
+            <Typography variant="body2" color="text.secondary" className="tabular" sx={{ mt: 1 }}>
+              {load}, {t("tips.when.average", { price: formatPriceWithUnits(range.avgPrice, units) })}
+            </Typography>
+          </Box>
         </Box>
       ) : (
         <Box aria-live="polite" sx={{ mt: 2.5, pt: 2.5, borderTop: 1, borderColor: "divider" }}>

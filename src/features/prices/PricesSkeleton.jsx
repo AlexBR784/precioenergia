@@ -1,52 +1,42 @@
-import { Box, Card, CardContent, Skeleton, Stack } from "@mui/material";
+import { Box, Skeleton, Stack } from "@mui/material";
+import ClockSkeleton from "../../components/ClockSkeleton";
 import { t } from "../../i18n";
 
 /**
- * Esqueleto de carga con la forma del contenido final.
- * Antes era un <CircularProgress /> suelto, sin contenedor, que provocaba un
- * salto de layout al llegar los datos.
+ * Esqueleto de carga con la forma del contenido final, sin tarjetas: el
+ * reloj con el precio, las próximas horas y el gráfico. Así, al llegar los
+ * datos, nada salta de sitio.
+ *
+ * Los ajustes no van aquí: la pestaña enseña los de verdad mientras carga.
  */
 export function PricesSkeleton() {
   return (
-    <Stack spacing={3} aria-busy="true" aria-label={t("prices.loading")}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={2} justifyContent="space-between">
-        <Stack direction="row" spacing={2}>
-          <Skeleton variant="rounded" width={170} height={40} />
-          <Skeleton variant="rounded" width={150} height={40} />
-        </Stack>
-        <Skeleton variant="rounded" width={130} height={36} />
-      </Stack>
+    <Stack spacing={{ xs: 4, md: 5 }} aria-busy="true" aria-label={t("prices.loading")}>
+      <Box
+        sx={{
+          display: "grid",
+          columnGap: 9,
+          rowGap: 3.5,
+          alignItems: "center",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 6fr)" },
+        }}
+      >
+        <ClockSkeleton />
+        <Box>
+          <Skeleton variant="text" width="70%" height={36} />
+          <Skeleton variant="text" sx={{ mt: 1 }} />
+          <Skeleton variant="text" width="80%" />
+          <Skeleton variant="text" width={130} sx={{ mt: 5 }} />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} variant="text" height={46} />
+          ))}
+        </Box>
+      </Box>
 
-      <Skeleton variant="rounded" height={112} sx={{ borderRadius: 3 }} />
-
-      <Card>
-        <CardContent>
-          <Skeleton variant="text" width={180} height={28} />
-          <Skeleton variant="rounded" height={320} sx={{ mt: 2 }} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent>
-          <Skeleton variant="text" width={200} height={28} />
-          <Box
-            sx={{
-              display: "grid",
-              gap: 3,
-              mt: 2,
-              gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" },
-            }}
-          >
-            {Array.from({ length: 3 }).map((_, column) => (
-              <Stack key={column} spacing={0.75}>
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <Skeleton key={i} variant="rounded" height={30} />
-                ))}
-              </Stack>
-            ))}
-          </Box>
-        </CardContent>
-      </Card>
+      <Box sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
+        <Skeleton variant="text" width={110} height={44} />
+        <Skeleton variant="rounded" sx={{ mt: 1.5, height: { xs: 260, md: 340 } }} />
+      </Box>
     </Stack>
   );
 }

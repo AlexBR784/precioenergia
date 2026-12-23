@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { REGIONS, guessRegion } from "../data/spain";
+import { REGIONS, guessRegion, taxFactor } from "../data/spain";
 
 /**
  * Lo que la app sabe del suministro del usuario, compartido y persistido:
@@ -9,8 +9,11 @@ import { REGIONS, guessRegion } from "../data/spain";
  *   lo ha dicho). Cambia qué consejos tienen sentido.
  * - `region`: decide el impuesto (IVA, IGIC o IPSI) y, en Ceuta y Melilla,
  *   los tramos horarios. Si no se ha elegido, se adivina por la zona horaria.
- * - `withTaxes`: enseñar los precios con impuestos (lo que se paga) o sin
- *   ellos (como los publica Red Eléctrica).
+ * - `withTaxes`: enseñar los precios con impuestos (lo que se paga, por
+ *   defecto) o sin ellos (como los publica Red Eléctrica).
+ * - `taxesChosen`: si eso lo ha elegido el usuario. Hasta diciembre de 2026 el
+ *   valor por defecto era "sin impuestos" y se guardaba junto al resto de
+ *   ajustes, así que un `false` antiguo no dice que alguien lo quisiera así.
  * - `contractedKw`: potencia contratada, para la factura.
  * - `myPrices`: precios del contrato de mercado libre (€/kWh), para comparar.
  * - `monthlyKwh`, `bonus`, `household`, `valleyShare`: datos de la factura
@@ -29,7 +32,8 @@ export const TARIFFS = {
 const DEFAULTS = {
   tariff: null,
   region: null,
-  withTaxes: false,
+  withTaxes: true,
+  taxesChosen: false,
   contractedKw: 3.45,
   myPrices: { single: null, p1: null, p2: null, p3: null, powerKwDay: null },
   monthlyKwh: 250,
@@ -47,7 +51,8 @@ const sanitize = (raw) => {
   const prefs = { ...DEFAULTS, ...(raw && typeof raw === "object" ? raw : {}) };
   if (!Object.values(TARIFFS).includes(prefs.tariff)) prefs.tariff = null;
   if (!REGIONS[prefs.region]) prefs.region = null;
-  prefs.withTaxes = prefs.withTaxes === true;
+  prefs.taxesChosen = prefs.taxesChosen === true;
+  prefs.withTaxes = prefs.taxesChosen ? prefs.withTaxes === true : DEFAULTS.withTaxes;
   prefs.contractedKw = positiveOrNull(Number(prefs.contractedKw)) ?? DEFAULTS.contractedKw;
   const prices = { ...DEFAULTS.myPrices, ...(prefs.myPrices ?? {}) };
   Object.keys(DEFAULTS.myPrices).forEach((key) => {
@@ -104,10 +109,14 @@ export const useEnergyPrefs = () => {
     listeners.forEach((listener) => listener(current));
   }, []);
 
+  // La región efectiva: la elegida o, si no, la que sugiere la zona horaria.
+  const region = prefs.region ?? guessRegion();
+
   return {
     prefs,
-    // La región efectiva: la elegida o, si no, la que sugiere la zona horaria.
-    region: prefs.region ?? guessRegion(),
+    region,
+    // Por lo que se multiplica cada precio de Red Eléctrica antes de enseñarlo.
+    priceFactor: prefs.withTaxes ? taxFactor(region) : 1,
     updatePrefs,
   };
 };

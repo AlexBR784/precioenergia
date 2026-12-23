@@ -169,7 +169,7 @@ function VerdictHeader({ verdict, whenLabel, loadingBaseline, share }) {
           {verdict.title}
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.25 }}>
-          {loadingBaseline ? <Skeleton width={260} /> : verdict.body}
+          {loadingBaseline ? <Skeleton width={260} sx={{ maxWidth: "100%" }} /> : verdict.body}
         </Typography>
       </Box>
       {share && (

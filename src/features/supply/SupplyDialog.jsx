@@ -137,7 +137,7 @@ export function SupplyDialog({ open, onClose }) {
 
           <FormControlLabel
             control={
-              <Switch checked={prefs.withTaxes} onChange={(event) => updatePrefs({ withTaxes: event.target.checked })} />
+              <Switch checked={prefs.withTaxes} onChange={(event) => updatePrefs({ withTaxes: event.target.checked, taxesChosen: true })} />
             }
             label={
               <Box>

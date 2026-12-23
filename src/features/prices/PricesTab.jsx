@@ -4,8 +4,7 @@ import dayjs from "dayjs";
 
 import PriceFiltersBar from "./PriceFiltersBar";
 import PriceSummary from "./PriceSummary";
-import PriceChartCard from "./PriceChartCard";
-import HourlyBreakdown from "./HourlyBreakdown";
+import HourByHour from "./HourByHour";
 import MonthlyHistory from "./MonthlyHistory";
 import PricesSkeleton from "./PricesSkeleton";
 import TomorrowPreview from "../recommendations/TomorrowPreview";
@@ -18,11 +17,12 @@ import { useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 
 /**
  * Pestaña de precios, en formato editorial: el precio de ahora y lo que hay
- * que saber en frases arriba, y debajo el detalle (gráfico, horas, el mes)
+ * que saber en frases arriba, y debajo el detalle (hora a hora y el mes)
  * en secciones separadas por una línea, sin tarjetas.
  */
 export function PricesTab({
   energyCost,
+  tomorrow,
   loading,
   timeoutFlag,
   noData,
@@ -33,7 +33,7 @@ export function PricesTab({
   onUnitsChange,
   onNavigateToTips,
 }) {
-  const stats = usePriceStats(energyCost, date);
+  const stats = usePriceStats(energyCost, date, tomorrow);
   const { prefs } = useEnergyPrefs();
 
   const exportToCsv = () => {
@@ -52,14 +52,13 @@ export function PricesTab({
     ]);
   };
 
-  // Los ajustes se quedan visibles también sin datos o con error: si no, al
-  // elegir "Mañana" antes de las 20:15 no habría forma de volver a hoy.
+  // Los ajustes se quedan visibles también sin datos, con error o mientras
+  // carga: si no, al elegir "Mañana" antes de las 20:15, o un día pasado que
+  // tarda en llegar, no habría forma de volver a hoy.
   const filters = (
     <PriceFiltersBar
       date={date}
       onDateChange={onDateChange}
-      units={units}
-      onUnitsChange={onUnitsChange}
       // La pista espera a que haya precios: nunca sobre la carga o un error.
       ready={!loading && !timeoutFlag && !noData}
     />
@@ -96,21 +95,28 @@ export function PricesTab({
     );
   }
 
-  if (loading) return <PricesSkeleton />;
+  if (loading) {
+    return (
+      <Stack spacing={{ xs: 4, md: 5 }}>
+        {filters}
+        <PricesSkeleton />
+      </Stack>
+    );
+  }
 
   return (
     <Stack spacing={{ xs: 4, md: 5 }}>
       {filters}
 
-      <PriceSummary stats={stats} units={units} date={date} />
+      {/* La hora tocada en el reloj es de un día: al cambiar de día, se olvida. */}
+      <PriceSummary key={dayjs(date).format("YYYY-MM-DD")} stats={stats} units={units} date={date} />
 
-      <PriceChartCard data={energyCost} units={units} isToday={stats.isToday} date={date} />
-
-      <HourlyBreakdown
-        hours={stats.hours}
+      <HourByHour
+        data={energyCost}
+        stats={stats}
         units={units}
-        average={stats.average}
-        isToday={stats.isToday}
+        onUnitsChange={onUnitsChange}
+        date={date}
         onNavigateToTips={onNavigateToTips}
         onExport={energyCost?.length ? exportToCsv : null}
       />

@@ -10,19 +10,28 @@ del Ministerio para la Transición Ecológica, ambos sin necesidad de clave.
 ## Funcionalidad
 
 **Precios**
-- Selector de día («‹ Hoy ›» con accesos a Hoy y Mañana) y unidad (€/kWh por defecto, recordada).
-- Cabecera con el precio de ahora, su tramo y su diferencia con la media, más mínimo, máximo y media.
-- Gráfica de línea escalonada con degradado térmico (de barato a caro), media, hora actual y extremos.
-- Precio hora a hora en tres franjas del día, con la comparación frente a la media (porcentaje,
-  barra o flecha, a elegir) y el coste de cada hora a tu potencia; ordenable por hora o de más
-  barata a más cara, y exportable a CSV.
+- Selector de día («‹ Hoy ›» con accesos a Hoy y Mañana).
+- Los precios se enseñan **con impuestos** (impuesto eléctrico e IVA, IGIC o IPSI según la zona): lo
+  que se paga de verdad por kWh. Se dice junto a la cifra y se pueden quitar en «Mi suministro» para
+  verlos como los publica Red Eléctrica.
+- El reloj del día (`DayClock.jsx`): un reloj de pared, sin números, con las próximas 12 horas, un
+  punto en la hora actual y marcadas solo las horas que cuentan (lo más barato, lo más caro y lo mejor
+  que queda). Si quedan más de 12 horas de día, o se mira otra fecha, hay una segunda vuelta. Desde
+  las 20:15 sigue con las primeras horas de mañana (`useTomorrowPrices`). El precio va en el centro; al recorrer el reloj con el dedo o el ratón, o al tocar una hora de la lista, se ve
+  el de esa hora y cuánto cambia frente a ahora (en Android, con un toque de vibración por hora). Al lado, en un titular y dos frases, cómo está y qué viene.
+- «Hora a hora», en un solo bloque: gráfico (línea escalonada de barato a caro, media, hora actual y
+  extremos, con los tramos de la tarifa) o tabla (precio, comparación con la media y coste de cada
+  hora a tu potencia, por hora o de más barata a más cara). En el móvil se elige una de las dos y se
+  recuerda; en escritorio se ven ambas.
+- En su menú: €/kWh o €/MWh, cómo comparar con la media (porcentaje, barra o flecha) y descarga en CSV.
 - Todo lo que depende de la hora actual avanza solo (reloj compartido `useNow`), también al cruzar
   la medianoche.
 
 **Consejos**
 - «Cuándo poner cada aparato», lo primero: eliges un aparato (lavadora, lavavajillas, coche
-  eléctrico…) y te da la mejor hora para empezar, lo que cuesta, lo que ahorras frente a ponerlo al
-  llegar a casa y una alternativa. El coste sale del consumo medio por uso (kWh) de cada aparato; con
+  eléctrico…) y el mismo reloj marca en dorado la mejor hora para empezar, con lo que cuesta y lo que
+  ahorras frente a ponerlo al llegar a casa. La marca se arrastra (o se lleva tocando otra hora, o con
+  las flechas) para ver cuánto más costaría, y el calendario usa la hora marcada. El coste sale del consumo medio por uso (kWh) de cada aparato; con
   «Otro» se ponen horas y potencia a mano. La potencia se guarda (`usePowerKw`) y Precios la usa para
   el coste de cada hora.
 - La tarifa: si no se sabe, se pregunta después de los aparatos; con tramos o precio fijo, lo que de

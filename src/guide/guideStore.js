@@ -66,7 +66,9 @@ const startsNewSession = () => {
 
 const stored = readStored();
 let state = {
-  seen: {},
+  // "Ahora, con impuestos" es para quien conoció los precios sin ellos: a quien
+  // llega nuevo no se le explica un cambio que no ha visto.
+  seen: stored || hasLegacySettings() ? {} : { taxes: true },
   visits: 0,
   // "pending": toca enseñar las novedades; "seen" o "none": no.
   whatsNew: stored ? "none" : hasLegacySettings() ? "pending" : "none",

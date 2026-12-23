@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
+import { REE_TIMEOUT_MS } from "../utils/ree";
 import { findRanges } from "../features/prices/cheapRanges";
 
 const ENDPOINT =
@@ -55,7 +56,7 @@ const load = async (today) => {
     "YYYY-MM-DD"
   )}T23:59&time_trunc=hour`;
 
-  const response = await axios.get(url, { withCredentials: false, timeout: 10_000 });
+  const response = await axios.get(url, { withCredentials: false, timeout: REE_TIMEOUT_MS });
   const included = response?.data?.included ?? [];
   const spot = included.find((item) => /spot/i.test(item?.type ?? item?.attributes?.title ?? ""));
   const pvpc = included.find((item) => /pvpc/i.test(item?.type ?? item?.attributes?.title ?? ""));
@@ -64,15 +65,17 @@ const load = async (today) => {
   const todayRows = byDay.get(today.format("YYYY-MM-DD")) ?? [];
   const tomorrowRows = byDay.get(tomorrow.format("YYYY-MM-DD")) ?? [];
 
+  const tomorrowKey = tomorrow.format("YYYY-MM-DD");
+  const pvpcOfTomorrow = (pvpc?.attributes?.values ?? [])
+    .filter((item) => item.datetime?.slice(0, 10) === tomorrowKey)
+    .map(({ value, datetime }) => ({ value, datetime: datetime.slice(11, 16) }));
+  const pvpcPublished = pvpcOfTomorrow.length > 0;
+  const pvpcRows = pvpcOfTomorrow.length >= 23 ? pvpcOfTomorrow : null;
+
   // Un día completo tiene 23-25 horas; con menos, aún no está publicado.
   if (tomorrowRows.length < 23 || !todayRows.length) {
-    return { available: false };
+    return { available: false, pvpcRows };
   }
-
-  const tomorrowKey = tomorrow.format("YYYY-MM-DD");
-  const pvpcPublished = (pvpc?.attributes?.values ?? []).some(
-    (item) => item.datetime?.slice(0, 10) === tomorrowKey
-  );
 
   const todayAverage = average(todayRows);
   const tomorrowAverage = average(tomorrowRows);
@@ -81,6 +84,8 @@ const load = async (today) => {
   return {
     available: true,
     pvpcPublished,
+    /** Los precios PVPC de mañana, hora a hora, o `null` si aún no han salido. */
+    pvpcRows,
     todayAverage,
     tomorrowAverage,
     // Con medias de hoy casi a cero (excedente solar), el % se dispara y no
@@ -91,6 +96,28 @@ const load = async (today) => {
     priciest: ranges.worst,
     tomorrowRows,
   };
+};
+
+const dayKey = (day) => day.format("YYYY-MM-DD");
+
+/**
+ * Los datos de mañana, compartidos por quien los necesite: la petición se hace
+ * una vez y se guarda mientras `isValid(value, age)` la dé por buena.
+ */
+export const loadTomorrow = (today, isValid) => {
+  const key = dayKey(today);
+  if (cache?.key === key && isValid(cache.value, Date.now() - cache.at)) return Promise.resolve(cache.value);
+  inflight =
+    inflight ??
+    load(today)
+      .then((value) => {
+        cache = { key, at: Date.now(), value };
+        return value;
+      })
+      .finally(() => {
+        inflight = null;
+      });
+  return inflight;
 };
 
 /**
@@ -111,26 +138,15 @@ export const useTomorrowForecast = (enabled = true) => {
   useEffect(() => {
     if (!enabled) return undefined;
     const today = dayjs().startOf("day");
-    const key = today.format("YYYY-MM-DD");
+    const fresh = (_, age) => age < CACHE_TTL_MS;
 
-    if (cache && cache.key === key && Date.now() - cache.at < CACHE_TTL_MS) {
+    if (cache?.key === dayKey(today) && fresh(null, Date.now() - cache.at)) {
       setState({ loading: false, forecast: cache.value });
       return undefined;
     }
 
     let cancelled = false;
-    inflight =
-      inflight ??
-      load(today)
-        .then((value) => {
-          cache = { key, at: Date.now(), value };
-          return value;
-        })
-        .finally(() => {
-          inflight = null;
-        });
-
-    inflight
+    loadTomorrow(today, fresh)
       .then((value) => !cancelled && setState({ loading: false, forecast: value }))
       // Es un extra: si falla, simplemente no se enseña.
       .catch(() => !cancelled && setState({ loading: false, forecast: { available: false } }));

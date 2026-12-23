@@ -4,7 +4,11 @@ export default {
   hints: {
     supply: {
       title: "Tus precios, a tu medida",
-      body: "En «Mi suministro» eliges tu tarifa, tu zona y si quieres ver los precios con impuestos.",
+      body: "En «Mi suministro» eliges tu tarifa, tu zona y si ver los precios con o sin impuestos.",
+    },
+    taxes: {
+      title: "Ahora, con impuestos",
+      body: "Los precios ya incluyen los impuestos: es lo que pagas de verdad por cada kWh. Puedes quitarlos en «Mi suministro».",
     },
     calendar: {
       title: "Que no se te pase",

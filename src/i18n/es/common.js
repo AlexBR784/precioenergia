@@ -53,6 +53,12 @@ export default {
     past: "Ya ha pasado",
   },
 
+  /** El reloj da una vuelta cada 12 horas: qué horas enseña cada una. */
+  clock: {
+    turns: "Horas que enseña el reloj",
+    turn: "De {from} a {to} h",
+  },
+
   chart: {
     min: "Mín.",
     max: "Máx.",

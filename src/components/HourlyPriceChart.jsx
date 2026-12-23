@@ -12,7 +12,7 @@ import { useNow } from "../hooks/useNow";
 import { EmptyState } from "./StateViews";
 import { t } from "../i18n";
 import { fixed, formatNumber } from "../i18n/format";
-import { convertPrice, decimalsFor, UNITS } from "../features/prices/priceFormat";
+import { convertPrice, decimalsFor, formatPrice, formatPriceWithUnits, UNITS } from "../features/prices/priceFormat";
 
 /**
  * El precio del día como una línea escalonada con degradado térmico.
@@ -27,7 +27,7 @@ import { convertPrice, decimalsFor, UNITS } from "../features/prices/priceFormat
  *   mínimo y el máximo marcados. Sin barra de herramientas ni bandas de
  *   "subida brusca": eran para analizar, no para decidir.
  */
-function HourlyPriceChart({ data, units, isToday }) {
+function HourlyPriceChart({ data, units, isToday, animate = true }) {
   const theme = useTheme();
   const isCompact = useMediaQuery(theme.breakpoints.down("md"));
   const currentHour = useNow().getHours();
@@ -37,7 +37,6 @@ function HourlyPriceChart({ data, units, isToday }) {
 
     const base = getEChartsBase(theme);
     const { palette } = theme;
-    const animate = !prefersReducedMotion();
     const decimals = decimalsFor(units);
     const number = { format: (value) => fixed(value, decimals) };
 
@@ -72,7 +71,9 @@ function HourlyPriceChart({ data, units, isToday }) {
         text && !isCompact
           ? {
               show: true,
-              position: values[index] >= 0 ? "top" : "bottom",
+              // El mínimo, por debajo: encima pisaba los escalones vecinos. Salvo
+              // si casi toca el cero, donde chocaría con las horas del eje.
+              position: values[index] < 0 || (index === minIndex && values[index] > max * 0.15) ? "bottom" : "top",
               distance: 8,
               formatter: `${text} ${number.format(values[index])}`,
               color: palette.text.primary,
@@ -128,7 +129,7 @@ function HourlyPriceChart({ data, units, isToday }) {
     return {
       backgroundColor: base.backgroundColor,
       textStyle: base.textStyle,
-      animation: animate,
+      animation: animate && !prefersReducedMotion(),
       animationDuration: 900,
       animationEasing: "cubicOut",
       grid: {
@@ -204,6 +205,9 @@ function HourlyPriceChart({ data, units, isToday }) {
           step: "middle",
           data: seriesData,
           showSymbol: true,
+          // Sin esto ECharts esconde los puntos cuya hora no está rotulada en el
+          // eje: en el móvil faltaban el máximo y la hora actual.
+          showAllSymbol: true,
           symbol: "none",
           lineStyle: { width: 2.5, cap: "round", join: "round" },
           // Área que se desvanece hacia abajo, cálida arriba: da volumen sin
@@ -231,7 +235,7 @@ function HourlyPriceChart({ data, units, isToday }) {
         },
       ],
     };
-  }, [data, units, theme, isCompact, isToday, currentHour]);
+  }, [data, units, theme, isCompact, isToday, currentHour, animate]);
 
   if (!option) {
     return (
@@ -242,13 +246,31 @@ function HourlyPriceChart({ data, units, isToday }) {
     );
   }
 
+  // El lienzo no dice nada a un lector de pantalla: el resumen va aquí y las
+  // cifras de cada hora, en la tabla.
+  const byPrice = [...data].sort((a, b) => a.value - b.value);
+  const cheapest = byPrice[0];
+  const dearest = byPrice[byPrice.length - 1];
+  const mean = data.reduce((sum, item) => sum + item.value, 0) / data.length;
+
   return (
-    <ReactECharts
-      echarts={echarts}
-      option={option}
-      notMerge
-      style={{ width: "100%", height: isCompact ? 260 : 340 }}
-    />
+    <div
+      role="img"
+      aria-label={t("prices.chart.aria", {
+        average: formatPriceWithUnits(mean, units),
+        min: formatPrice(cheapest.value, units),
+        minTime: cheapest.datetime,
+        max: formatPrice(dearest.value, units),
+        maxTime: dearest.datetime,
+      })}
+    >
+      <ReactECharts
+        echarts={echarts}
+        option={option}
+        notMerge
+        style={{ width: "100%", height: isCompact ? 260 : 340 }}
+      />
+    </div>
   );
 }
 

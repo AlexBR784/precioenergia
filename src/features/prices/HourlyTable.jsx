@@ -1,18 +1,8 @@
 /* eslint-disable react/prop-types */
 import { useMemo, useState } from "react";
-import {
-  Box,
-  Button,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { visuallyHidden } from "@mui/utils";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import DownloadIcon from "@mui/icons-material/FileDownloadOutlined";
 import ArrowDownIcon from "@mui/icons-material/ArrowDownwardRounded";
 import ArrowUpIcon from "@mui/icons-material/ArrowUpwardRounded";
 import RemoveIcon from "@mui/icons-material/RemoveRounded";
@@ -21,6 +11,7 @@ import { hourOf } from "../../hooks/usePriceStats";
 import { usePowerKw } from "../../hooks/usePowerKw";
 import { useNow } from "../../hooks/useNow";
 import { PRICE_TIER_LABELS } from "../../theme/tokens";
+import { STYLES } from "./averageStyle";
 import { euroCost, formatEuros, formatPrice } from "./priceFormat";
 import { t } from "../../i18n";
 import { formatNumber } from "../../i18n/format";
@@ -35,23 +26,6 @@ const PERIODS = [
 
 const ORDER = { HOUR: "hour", PRICE: "price" };
 
-/**
- * Cómo se enseña la comparación con la media. Cada usuario entiende mejor una:
- * el número exacto, la barra (dirección y tamaño) o solo la dirección.
- */
-const STYLES = { PERCENT: "percent", BAR: "bar", ARROW: "arrow" };
-const STYLE_KEY = "precioenergia:average-style";
-
-const readStoredStyle = () => {
-  try {
-    const stored = window.localStorage.getItem(STYLE_KEY);
-    if (Object.values(STYLES).includes(stored)) return stored;
-  } catch {
-    // Sin localStorage: valor por defecto.
-  }
-  return STYLES.PERCENT;
-};
-
 /** Hora | precio | comparación con la media | coste. */
 // La barra se lleva el espacio sobrante para que se lea su longitud, pero el
 // precio tiene un mínimo: en móvil la barra fija lo recortaba ("0,21…").
@@ -61,6 +35,9 @@ const columnsFor = (style) =>
     : "52px minmax(0, 1fr) 76px 68px";
 
 const pad = (hour) => `${String(hour).padStart(2, "0")}`;
+
+/** Las marcas de color (barra, flecha) de las horas pasadas; el texto no se atenúa con opacidad. */
+const PAST_MARK = 0.5;
 
 /** Por debajo de este % se considera "en la media": ±2 % no cambia la decisión. */
 const NEAR_AVERAGE = 3;
@@ -77,7 +54,7 @@ const percentVsAverage = (value, average) =>
  * que los usuarios no entendían: la media era una rayita tenue, la longitud
  * no tenía unidades y casi todo dependía de la cabecera "← Media →".
  */
-function AverageDelta({ value, average, tier }) {
+function AverageDelta({ value, average, tier, past }) {
   const percent = percentVsAverage(value, average);
   const near = Math.abs(percent) < NEAR_AVERAGE;
   const label = near
@@ -93,9 +70,9 @@ function AverageDelta({ value, average, tier }) {
         minWidth: 64,
         textAlign: "center",
         fontSize: "0.875rem",
-        fontWeight: 700,
+        fontWeight: past ? 500 : 700,
         whiteSpace: "nowrap",
-        color: near ? "text.secondary" : `price.${tier}`,
+        color: near || past ? "text.secondary" : `price.${tier}`,
       }}
     >
       {label}
@@ -108,14 +85,14 @@ function AverageDelta({ value, average, tier }) {
  * izquierda si la hora es más barata y hacia la derecha si es más cara, más
  * larga cuanto más se aleja (respecto a la hora que más se aleja ese día).
  */
-function AverageBar({ value, average, maxDeviation, tier }) {
+function AverageBar({ value, average, maxDeviation, tier, past }) {
   const deviation = value - average;
   const width = maxDeviation > 0 ? (Math.abs(deviation) / maxDeviation) * 50 : 0;
 
   return (
     <Box
       aria-hidden="true"
-      sx={{ position: "relative", height: 10, borderRadius: 999, bgcolor: "surfaceMuted" }}
+      sx={{ position: "relative", height: 10, borderRadius: 999, bgcolor: "surfaceMuted", opacity: past ? PAST_MARK : 1 }}
     >
       <Box
         sx={{
@@ -146,7 +123,7 @@ function AverageBar({ value, average, maxDeviation, tier }) {
 }
 
 /** Solo la dirección: flecha abajo (más barata) o arriba (más cara) sobre su color. */
-function AverageArrow({ value, average, tier }) {
+function AverageArrow({ value, average, tier, past }) {
   const percent = percentVsAverage(value, average);
   const near = Math.abs(percent) < NEAR_AVERAGE;
   const Icon = near ? RemoveIcon : percent < 0 ? ArrowDownIcon : ArrowUpIcon;
@@ -160,6 +137,7 @@ function AverageArrow({ value, average, tier }) {
         placeItems: "center",
         width: 56,
         height: 22,
+        opacity: past ? PAST_MARK : 1,
         borderRadius: 999,
         bgcolor: near ? "surfaceMuted" : `price.${tier}`,
         color: near ? "text.secondary" : "background.paper",
@@ -219,13 +197,14 @@ function HourRow({ row, units, powerKw, average, maxDeviation, style, past, rank
         px: 1.25,
         py: 0.75,
         borderRadius: 1.5,
-        // Las horas que ya pasaron se quedan como referencia, sin competir.
-        opacity: past ? 0.45 : 1,
+        // Las horas que ya pasaron se quedan como referencia, sin competir: en
+        // gris y sin negrita. Con opacidad no llegaban al contraste mínimo.
+        color: past ? "text.secondary" : "text.primary",
         bgcolor: row.isNow ? (theme) => alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.12 : 0.06) : "transparent",
         outline: (theme) => (row.isNow ? `1px solid ${theme.palette.primary.main}` : "none"),
       }}
     >
-      <Typography className="tabular" sx={{ fontWeight: row.isNow ? 700 : 600, fontSize: "0.9375rem" }}>
+      <Typography className="tabular" sx={{ fontWeight: row.isNow ? 700 : past ? 500 : 600, fontSize: "0.9375rem" }}>
         {rank != null ? (
           <Box component="span" sx={{ color: "text.secondary", fontWeight: 500, mr: 0.75, fontSize: "0.75rem" }}>
             {rank}.
@@ -237,7 +216,7 @@ function HourRow({ row, units, powerKw, average, maxDeviation, style, past, rank
         </Box>
       </Typography>
 
-      <Typography className="tabular" sx={{ fontWeight: 700, textAlign: "right", whiteSpace: "nowrap" }}>
+      <Typography className="tabular" sx={{ fontWeight: past ? 500 : 700, textAlign: "right", whiteSpace: "nowrap" }}>
         {formatPrice(row.value, units)}
       </Typography>
 
@@ -247,6 +226,7 @@ function HourRow({ row, units, powerKw, average, maxDeviation, style, past, rank
         average={average}
         maxDeviation={maxDeviation}
         tier={row.tier}
+        past={past}
       />
 
       {/* El coste va más pequeño y en gris: es otra magnitud (euros por una
@@ -290,30 +270,17 @@ function Column({ title, subtitle, header, rows, renderRow }) {
 }
 
 /**
- * "Precio hora a hora": las horas del día en tres columnas por franjas
+ * La tabla de "Hora a hora": las horas del día en tres columnas por franjas
  * (madrugada, mañana y mediodía, tarde y noche), sin scroll interno.
  *
  * Cada hora lleva su precio, su comparación con la media del día (como %, barra
- * o flecha, a elegir y recordado) y lo que
- * cuesta consumir esa hora con la potencia del usuario (la misma que usa
- * "Cuándo poner cada aparato"). Así deja de repetir la gráfica, que ya da la forma
- * del día, y responde a "¿cuánto me cuesta a esta hora?".
- *
- * Sustituye a la tabla de escritorio (tres columnas estiradas, con su propio
- * scroll) y a las 24 tarjetas de móvil. El orden vive aquí, junto a lo que
- * ordena, y no arriba con la fecha.
+ * o flecha, a elegir en el menú de opciones) y lo que cuesta consumir esa hora
+ * con la potencia del usuario (la misma que usa "Cuándo poner cada aparato").
+ * Así no repite el gráfico, que ya da la forma del día, y responde a "¿cuánto
+ * me cuesta a esta hora?".
  */
-export function HourlyBreakdown({ hours, units, average, isToday, onNavigateToTips, onExport }) {
+export function HourlyTable({ hours, units, average, isToday, averageStyle: style }) {
   const [order, setOrder] = useState(ORDER.HOUR);
-  const [style, setStyleState] = useState(readStoredStyle);
-  const setStyle = (value) => {
-    setStyleState(value);
-    try {
-      window.localStorage.setItem(STYLE_KEY, value);
-    } catch {
-      // Persistir es opcional.
-    }
-  };
   const { powerKw } = usePowerKw();
   const currentHour = useNow().getHours();
 
@@ -382,83 +349,29 @@ export function HourlyBreakdown({ hours, units, average, isToday, onNavigateToTi
   }, [hours, order, units]);
 
   return (
-    <Box component="section" aria-labelledby="hours-heading" sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        spacing={1.5}
-        alignItems={{ xs: "stretch", md: "flex-start" }}
-        justifyContent="space-between"
-        sx={{ mb: 2.5 }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h2" component="h2" id="hours-heading">
-            {t("prices.hours.title")}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            {t("prices.hours.body", { units, kw: formatNumber(powerKw) })}
-          </Typography>
-        </Box>
-
-        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
-          <ToggleButtonGroup
-            size="small"
-            exclusive
-            value={order}
-            aria-label={t("prices.hours.order")}
-            onChange={(_, value) => value && setOrder(value)}
-          >
-            <ToggleButton value={ORDER.HOUR}>{t("prices.hours.byHour")}</ToggleButton>
-            <ToggleButton value={ORDER.PRICE}>{t("prices.hours.cheapestFirst")}</ToggleButton>
-          </ToggleButtonGroup>
-          {onExport && (
-            <Tooltip title={t("prices.hours.csvTooltip")}>
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<DownloadIcon />}
-                onClick={onExport}
-                sx={{ minHeight: { xs: 44, sm: 36 } }}
-              >
-                CSV
-              </Button>
-            </Tooltip>
-          )}
-          <Button
-            size="small"
-            endIcon={<ArrowForwardIcon />}
-            onClick={onNavigateToTips}
-            sx={{ minHeight: { xs: 44, sm: 36 } }}
-          >
-            {t("prices.hours.toTips")}
-          </Button>
-        </Stack>
-      </Stack>
-
-      {/* Leyenda del estilo elegido y el selector, a todo el ancho */}
+    <Box>
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        alignItems={{ xs: "flex-start", sm: "center" }}
-        justifyContent="space-between"
-        sx={{ mt: -1, mb: 2 }}
+        spacing={{ xs: 1.5, sm: 2 }}
+        alignItems={{ xs: "stretch", sm: "center" }}
+        sx={{ mb: 2 }}
       >
+        <ToggleButtonGroup
+          exclusive
+          value={order}
+          aria-label={t("prices.hours.order")}
+          onChange={(_, value) => value && setOrder(value)}
+          sx={{
+            flexShrink: 0,
+            "& .MuiToggleButton-root": { flex: { xs: 1, sm: "none" }, minHeight: { xs: 44, sm: 40 }, px: 1.5, lineHeight: 1.2 },
+          }}
+        >
+          <ToggleButton value={ORDER.HOUR}>{t("prices.hours.byHour")}</ToggleButton>
+          <ToggleButton value={ORDER.PRICE}>{t("prices.hours.cheapestFirst")}</ToggleButton>
+        </ToggleButtonGroup>
         <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0 }}>
           <AverageLegend style={style} average={average} units={units} />
         </Typography>
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={style}
-          aria-label={t("prices.hours.styleLabel")}
-          onChange={(_, value) => value && setStyle(value)}
-          sx={{ flexShrink: 0, "& .MuiToggleButton-root": { px: 1.25, minHeight: 32 } }}
-        >
-          <ToggleButton value={STYLES.PERCENT} aria-label={t("prices.hours.stylePercent")}>
-            %
-          </ToggleButton>
-          <ToggleButton value={STYLES.BAR}>{t("prices.hours.styleBar")}</ToggleButton>
-          <ToggleButton value={STYLES.ARROW}>{t("prices.hours.styleArrow")}</ToggleButton>
-        </ToggleButtonGroup>
       </Stack>
 
       <Box
@@ -500,4 +413,4 @@ export function HourlyBreakdown({ hours, units, average, isToday, onNavigateToTi
   );
 }
 
-export default HourlyBreakdown;
+export default HourlyTable;

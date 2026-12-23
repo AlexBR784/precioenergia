@@ -93,7 +93,9 @@ export function PeriodStrip({ date, region, nowHour = null }) {
               bottom: 0,
               left: `calc(${((nowHour + 0.5) / 24) * 100}% - 1px)`,
               width: 2,
-              bgcolor: "text.primary",
+              // Solo arriba y abajo: entera tachaba el nombre del tramo.
+              background: ({ palette }) =>
+                `linear-gradient(${palette.text.primary} 7px, transparent 7px calc(100% - 7px), ${palette.text.primary} calc(100% - 7px))`,
             }}
           />
         )}

@@ -3,7 +3,6 @@ import { useState } from "react";
 import dayjs from "dayjs";
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 
-import { taxFactor } from "../../data/spain";
 import { useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { averageOf, fetchPvpcRange } from "../../hooks/usePvpcRange";
 import { formatPriceWithUnits } from "./priceFormat";
@@ -47,8 +46,7 @@ function Figure({ label, value, context, strong }) {
  * precios horarios (unos 900 KB), así que se piden solo al pulsar.
  */
 export function MonthlyHistory({ units }) {
-  const { prefs, region } = useEnergyPrefs();
-  const factor = prefs.withTaxes ? taxFactor(region) : 1;
+  const { priceFactor: factor } = useEnergyPrefs();
   const [state, setState] = useState({ loading: false, data: null, error: false });
 
   const load = async () => {

@@ -11,8 +11,8 @@ import { UNITS } from "./features/prices/priceFormat";
 import { useEnergyCost } from "./hooks/useEnergyCost";
 import { useDailyBaseline } from "./hooks/useDailyBaseline";
 import { useNow } from "./hooks/useNow";
+import { useTomorrowPrices } from "./hooks/useTomorrowPrices";
 import { useEnergyPrefs } from "./hooks/useEnergyPrefs";
-import { taxFactor } from "./data/spain";
 import { useLiveTitle } from "./hooks/useLiveTitle";
 import WhatsNew from "./guide/WhatsNew";
 
@@ -54,6 +54,10 @@ const readStoredUnits = () => {
   }
   return UNITS.KWH;
 };
+
+/** Los precios con impuestos: el mismo factor para todas las horas. */
+const withFactor = (rows, factor) =>
+  factor === 1 || !rows ? rows : rows.map((item) => ({ ...item, value: item.value * factor }));
 
 function App() {
   // La sección va en la URL (`#/factura`): recargar, "atrás" y compartir funcionan.
@@ -121,12 +125,12 @@ function App() {
   // tablas, costes y comparaciones salen ya con lo que se paga de verdad. El
   // factor es el mismo para todas las horas, así que los "más barato/caro" y
   // los porcentajes no cambian.
-  const { prefs, region } = useEnergyPrefs();
-  const factor = prefs.withTaxes ? taxFactor(region) : 1;
-  const shownCost = useMemo(
-    () => (factor === 1 || !energyCost ? energyCost : energyCost.map((item) => ({ ...item, value: item.value * factor }))),
-    [energyCost, factor]
-  );
+  const { priceFactor: factor } = useEnergyPrefs();
+  const shownCost = useMemo(() => withFactor(energyCost, factor), [energyCost, factor]);
+  // Mirando hoy por la noche, las horas de mañana en cuanto se publican.
+  const viewingToday = dayjs(selectedDate).isSame(now, "day");
+  const tomorrow = useTomorrowPrices(viewingToday && (activeTab === "prices" || activeTab === "tips"), now);
+  const shownTomorrow = useMemo(() => withFactor(tomorrow, factor), [tomorrow, factor]);
   const baseline = rawBaseline == null ? rawBaseline : rawBaseline * factor;
 
   // `#mantenimiento`: la página del admin sustituye a la sección; los enlaces de
@@ -138,7 +142,7 @@ function App() {
   // que ya lleva el precio de ahora).
   useLiveTitle(
     shownCost,
-    dayjs(selectedDate).isSame(now, "day"),
+    viewingToday,
     now,
     maintenanceOpen || activeTab !== "prices" ? sectionLabel : null
   );
@@ -163,6 +167,7 @@ function App() {
         {!maintenanceOpen && shownTab === "prices" && (
           <PricesTab
             energyCost={shownCost}
+            tomorrow={shownTomorrow}
             loading={loading}
             timeoutFlag={timeoutFlag}
             noData={noData}
@@ -178,6 +183,7 @@ function App() {
         {!maintenanceOpen && shownTab === "tips" && (
           <RecommendationsTab
             energyCost={shownCost}
+            tomorrow={shownTomorrow}
             loading={loading}
             timeoutFlag={timeoutFlag}
             noData={noData}

@@ -15,8 +15,8 @@ import Hint from "../../guide/Hint";
  * vista ("PVPC · con impuestos"): así se entiende de un vistazo qué precios se
  * están enseñando.
  *
- * `hint`: enseñar aquí la pista de "Mi suministro" (solo en Precios, que
- * es donde se ve primero), si aún no se ha tocado nada del suministro.
+ * `hint`: enseñar aquí las pistas de los impuestos y de "Mi suministro" (solo
+ * en Precios, que es donde se ve primero), si aún no se ha tocado lo que explican.
  */
 export function SupplyButton({ hint = false }) {
   const [open, setOpen] = useState(false);
@@ -61,7 +61,9 @@ export function SupplyButton({ hint = false }) {
         </Box>
       </ButtonBase>
       <SupplyDialog open={open} onClose={() => setOpen(false)} />
-      <Hint id="supply" anchor={anchor} enabled={hint && !prefs.tariff && !prefs.region && !prefs.withTaxes} />
+      {/* Quien ya usaba la web ve subir todas las cifras: se le dice por qué. */}
+      <Hint id="taxes" anchor={anchor} enabled={hint && !prefs.taxesChosen} />
+      <Hint id="supply" anchor={anchor} enabled={hint && !prefs.tariff && !prefs.region && !prefs.taxesChosen} />
     </>
   );
 }
