@@ -265,8 +265,10 @@ export default {
       flatBody: "Ordu merkeenaren eta garestienaren artean {spread} besterik ez dago. Etxetresnak beste ordu batera eramateak ia ez du faktura aldatzen.",
       nowKicker: "Orain · {hour}",
       goodNowTitle: "Kontsumitzeko une ona",
+      goodNowExpensiveTitle: "Hala ere, orain une ona da",
       goodNowBody: "Uneko ordua {price} da, eguneko {tier} tartean.",
       badNowTitle: "Oraintxe ez da une ona",
+      badNowCheapTitle: "Baina oraintxe ez da une ona",
       badNowBody: "Uneko ordua {price} da. {advice}",
       waitAdvice: "{hour}etatik aurrera {price} izango da, {percent} gutxiago.",
       noWaitAdvice: "Gaur ez da nabarmen merkeagoa den ordurik geratzen.",
@@ -295,7 +297,7 @@ export default {
       status: { past: "Amaitu da", running: "Martxan", startsIn: "{hours} h barru" },
     },
     plan: {
-      title: { today: "Zer egin gaur", future: "Zer egin bihar", past: "Zer egin egun hartan" },
+      title: { today: "Gaurko eguna", future: "Biharko eguna", past: "Egun hura" },
       moments: "Eguneko uneak",
       facts: "Kontuan hartzekoak",
       emptyTitle: "Ez dago ezer nabarmentzekorik",
@@ -307,6 +309,7 @@ export default {
     when: {
       title: "Noiz jarri etxetresna bakoitza",
       body: "Hasteko ordurik merkeena, etxetresnaren arabera.",
+      bodyPvpc: "Hasteko ordurik merkeena PVPCrekin, tarifa arautuarekin.",
       appliance: "Etxetresna",
       appliances: {
         washer: "Garbigailua",
@@ -324,6 +327,7 @@ export default {
       powerAria: "Potentzia kilowattetan",
       average: "{price} batez beste",
       costContext: "{hours} h, {kw} kW",
+      energy: "≈ {kwh} kWh, {hours} h",
       other: "Beste bat",
       start: "Hasteko ordurik onena",
       until: "{time} arte",
@@ -334,12 +338,12 @@ export default {
       chart: "Eguneko ordu bakoitzaren prezioa. Zure tartea, {range}, urre kolorez.",
       calendar: "Gehitu egutegira",
       calendarTitle: "{task}: argi merkearen ordua",
-      calendarBody: "Batez besteko prezioa: {price}. Gutxi gorabeherako kostua: {cost} ({kw} kW).",
+      calendarBody: "Batez besteko prezioa: {price}. Gutxi gorabeherako kostua: {cost} ({load}).",
       shareTitle: "Noiz piztu",
-      shareLines: ({ task, range, hours, price, cost, kw }) => [
+      shareLines: ({ task, range, hours, price, cost, load }) => [
         `${task}: unerik onena ${range} (${hours} h)`,
         `Batez besteko prezioa: ${price}`,
-        `Gutxi gorabeherako kostua: ${cost} (${kw} kW)`,
+        `Gutxi gorabeherako kostua: ${cost} (${load})`,
       ],
       none: "Gaur ez da {hours} ordu jarraian geratzen. Begiratu biharko eguna.",
     },
@@ -360,7 +364,7 @@ export default {
       show: "Ikusi bihar",
     },
     tariff: {
-      first: "Lehenik eta behin",
+      first: "Aholkuak doitzeko",
       question: "Zer argi-tarifa duzu?",
       questionBody: "Garbigailua ordu merke batera eramateak PVPCrekin bakarrik aurrezten du. Beste tarifekin beste zerbait da garrantzitsua, eta esango dizugu zer.",
       change: "Aldatu tarifa",

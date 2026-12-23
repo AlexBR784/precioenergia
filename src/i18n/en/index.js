@@ -258,8 +258,10 @@ export default {
       flatBody: "There is only {spread} between the cheapest and the most expensive hour. Moving your appliances to another hour barely changes the bill.",
       nowKicker: "Now · {hour}",
       goodNowTitle: "Good time to use electricity",
+      goodNowExpensiveTitle: "Even so, now is a good time",
       goodNowBody: "The current hour costs {price}, in the day's {tier} band.",
       badNowTitle: "Not a good time right now",
+      badNowCheapTitle: "But right now isn't a good time",
       badNowBody: "The current hour costs {price}. {advice}",
       waitAdvice: "From {hour} it drops to {price}, {percent} less.",
       noWaitAdvice: "There are no noticeably cheaper hours left today.",
@@ -288,7 +290,7 @@ export default {
       status: { past: "Already over", running: "Happening now", startsIn: "Starts in {hours} h" },
     },
     plan: {
-      title: { today: "What to do today", future: "What to do tomorrow", past: "What to do that day" },
+      title: { today: "How today looks", future: "How tomorrow looks", past: "How that day went" },
       moments: "Moments of the day",
       facts: "Good to know",
       emptyTitle: "Nothing to highlight",
@@ -300,6 +302,7 @@ export default {
     when: {
       title: "When to run each appliance",
       body: "The cheapest time to start, by appliance.",
+      bodyPvpc: "The cheapest time to start on PVPC, the regulated tariff.",
       appliance: "Appliance",
       appliances: {
         washer: "Washing machine",
@@ -317,6 +320,7 @@ export default {
       powerAria: "Power in kilowatts",
       average: "{price} on average",
       costContext: "{hours} h at {kw} kW",
+      energy: "≈ {kwh} kWh in {hours} h",
       other: "Other",
       start: "Best time to start",
       until: "until {time}",
@@ -327,12 +331,12 @@ export default {
       chart: "Price of each hour of the day. Your window, {range}, in gold.",
       calendar: "Add to calendar",
       calendarTitle: "{task}: cheap electricity",
-      calendarBody: "Average price {price}. Approx. cost {cost} at {kw} kW.",
+      calendarBody: "Average price {price}. Approx. cost {cost} ({load}).",
       shareTitle: "When to run it",
-      shareLines: ({ task, range, hours, price, cost, kw }) => [
+      shareLines: ({ task, range, hours, price, cost, load }) => [
         `${task}: best time ${range} (${hours} h)`,
         `Average price: ${price}`,
-        `Approx. cost: ${cost} at ${kw} kW`,
+        `Approx. cost: ${cost} (${load})`,
       ],
       none: "There are no {hours} hours in a row left today. Check tomorrow.",
     },
@@ -352,7 +356,7 @@ export default {
       show: "See tomorrow",
     },
     tariff: {
-      first: "First things first",
+      first: "To tailor the tips",
       question: "Which electricity tariff do you have?",
       questionBody: "Moving the washing machine to a cheap hour only saves money with PVPC. With other tariffs something else matters, and we'll tell you what.",
       change: "Change tariff",

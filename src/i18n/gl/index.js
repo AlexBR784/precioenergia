@@ -258,8 +258,10 @@ export default {
       flatBody: "Entre a hora máis barata e a máis cara só hai {spread}. Mover os electrodomésticos de hora case non cambia a factura.",
       nowKicker: "Agora · {hour} h",
       goodNowTitle: "Bo momento para consumir",
+      goodNowExpensiveTitle: "Aínda así, agora é bo momento",
       goodNowBody: "A hora actual está a {price}, dentro do tramo {tier} do día.",
       badNowTitle: "Agora mesmo non é bo momento",
+      badNowCheapTitle: "Pero agora mesmo non é bo momento",
       badNowBody: "A hora actual está a {price}. {advice}",
       waitAdvice: "A partir das {hour} baixa a {price}, un {percent} menos.",
       noWaitAdvice: "Hoxe xa non quedan horas apreciablemente máis baratas.",
@@ -288,7 +290,7 @@ export default {
       status: { past: "Xa pasou", running: "En curso", startsIn: "Comeza en {hours} h" },
     },
     plan: {
-      title: { today: "Que facer hoxe", future: "Que facer mañá", past: "Que facer ese día" },
+      title: { today: "Como vén o día", future: "Como vén mañá", past: "Como foi ese día" },
       moments: "Momentos do día",
       facts: "Para ter en conta",
       emptyTitle: "Nada que salientar",
@@ -300,6 +302,7 @@ export default {
     when: {
       title: "Cando pór cada aparello",
       body: "A hora máis barata para comezar, segundo o aparello.",
+      bodyPvpc: "A hora máis barata para comezar con PVPC, a tarifa regulada.",
       appliance: "Aparello",
       appliances: {
         washer: "Lavadora",
@@ -317,6 +320,7 @@ export default {
       powerAria: "Potencia en quilowatts",
       average: "{price} de media",
       costContext: "{hours} h a {kw} kW",
+      energy: "≈ {kwh} kWh en {hours} h",
       other: "Outro",
       start: "Mellor hora para comezar",
       until: "ata as {time}",
@@ -327,12 +331,12 @@ export default {
       chart: "Prezo de cada hora do día. A túa franxa, das {range}, en dourado.",
       calendar: "Engadir ao calendario",
       calendarTitle: "{task}: hora barata de luz",
-      calendarBody: "Prezo medio {price}. Custo aprox. {cost} a {kw} kW.",
+      calendarBody: "Prezo medio {price}. Custo aprox. {cost} ({load}).",
       shareTitle: "Cando acendelo",
-      shareLines: ({ task, range, hours, price, cost, kw }) => [
+      shareLines: ({ task, range, hours, price, cost, load }) => [
         `${task}: mellor momento ${range} (${hours} h)`,
         `Prezo medio: ${price}`,
-        `Custo aprox.: ${cost} a ${kw} kW`,
+        `Custo aprox.: ${cost} (${load})`,
       ],
       none: "Hoxe xa non quedan {hours} h seguidas. Mira o día de mañá.",
     },
@@ -352,7 +356,7 @@ export default {
       show: "Ver mañá",
     },
     tariff: {
-      first: "Antes de nada",
+      first: "Para axustar os consellos",
       question: "Que tarifa de luz tes?",
       questionBody: "Mover a lavadora a unha hora barata só aforra con PVPC. Con outras tarifas o que conta é outra cousa, e dicímoscho.",
       change: "Cambiar a tarifa",

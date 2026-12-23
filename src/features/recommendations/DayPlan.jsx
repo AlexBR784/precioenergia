@@ -182,7 +182,7 @@ function VerdictHeader({ verdict, whenLabel, loadingBaseline, share }) {
 }
 
 /**
- * "Qué hacer hoy" como un texto que se lee de arriba abajo, sin cajas: cómo es
+ * Cómo viene el día, como un texto que se lee de arriba abajo, sin cajas: cómo es
  * el día, lo que conviene ahora, las franjas del día como un panel de horas y
  * el contexto en filas. `aside` es una fila extra al final del contexto (el
  * apunte de mañana); llega ya montada.

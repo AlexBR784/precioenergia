@@ -20,13 +20,16 @@ del Ministerio para la Transición Ecológica, ambos sin necesidad de clave.
   la medianoche.
 
 **Consejos**
-- «Qué hacer hoy»: abre con el veredicto del día (caro, normal o barato frente a los 7 días
-  anteriores, con una carita animada) y sigue con lo que conviene ahora mismo, las franjas a evitar
-  o casi gratis y el contexto del día, generado por reglas (`dayInsights.js`).
-- «¿Cuándo lo enciendo?»: eliges un aparato (lavadora, lavavajillas, coche eléctrico…) o ajustas
-  horas y potencia, y te da el mejor momento del día con su coste en euros, el ahorro frente al
-  peor tramo y otras opciones, situados en una pista de 24 h. La potencia se guarda (`usePowerKw`)
-  y el desglose hora a hora de Precios la usa para el coste de cada hora.
+- «Cuándo poner cada aparato», lo primero: eliges un aparato (lavadora, lavavajillas, coche
+  eléctrico…) y te da la mejor hora para empezar, lo que cuesta, lo que ahorras frente a ponerlo al
+  llegar a casa y una alternativa. El coste sale del consumo medio por uso (kWh) de cada aparato; con
+  «Otro» se ponen horas y potencia a mano. La potencia se guarda (`usePowerKw`) y Precios la usa para
+  el coste de cada hora.
+- La tarifa: si no se sabe, se pregunta después de los aparatos; con tramos o precio fijo, lo que de
+  verdad cambia esa factura va lo primero.
+- «Cómo viene el día»: el veredicto (caro, normal o barato frente a los 7 días anteriores, con la
+  mascota), lo que conviene ahora mismo, las franjas a evitar o casi gratis y el contexto del día,
+  generado por reglas (`dayInsights.js`).
 
 **Carburantes**
 - La primera vez pregunta qué combustible usas y dónde repostas: con tu ubicación, un municipio, un

@@ -257,8 +257,10 @@ export default {
       flatBody: "Entre l'hora més barata i la més cara només hi ha {spread}. Canviar l'hora dels electrodomèstics gairebé no altera la factura.",
       nowKicker: "Ara · {hour} h",
       goodNowTitle: "Bon moment per consumir",
+      goodNowExpensiveTitle: "Tot i així, ara és bon moment",
       goodNowBody: "L'hora actual és a {price}, dins del tram {tier} del dia.",
       badNowTitle: "Ara mateix no és bon moment",
+      badNowCheapTitle: "Però ara mateix no és bon moment",
       badNowBody: "L'hora actual és a {price}. {advice}",
       waitAdvice: "A partir de les {hour} baixa a {price}, un {percent} menys.",
       noWaitAdvice: "Avui ja no queden hores apreciablement més barates.",
@@ -287,7 +289,7 @@ export default {
       status: { past: "Ja ha passat", running: "En curs", startsIn: "Comença d'aquí a {hours} h" },
     },
     plan: {
-      title: { today: "Què fer avui", future: "Què fer demà", past: "Què fer aquell dia" },
+      title: { today: "Com ve el dia", future: "Com ve demà", past: "Com va ser aquell dia" },
       moments: "Moments del dia",
       facts: "Per tenir en compte",
       emptyTitle: "Res a destacar",
@@ -299,6 +301,7 @@ export default {
     when: {
       title: "Quan posar cada aparell",
       body: "L'hora més barata per començar, segons l'aparell.",
+      bodyPvpc: "L'hora més barata per començar amb PVPC, la tarifa regulada.",
       appliance: "Aparell",
       appliances: {
         washer: "Rentadora",
@@ -316,6 +319,7 @@ export default {
       powerAria: "Potència en quilowatts",
       average: "{price} de mitjana",
       costContext: "{hours} h a {kw} kW",
+      energy: "≈ {kwh} kWh en {hours} h",
       other: "Un altre",
       start: "Millor hora per començar",
       until: "fins a les {time}",
@@ -326,12 +330,12 @@ export default {
       chart: "Preu de cada hora del dia. La teva franja, de {range}, en daurat.",
       calendar: "Afegeix al calendari",
       calendarTitle: "{task}: hora barata de llum",
-      calendarBody: "Preu mitjà {price}. Cost aprox. {cost} a {kw} kW.",
+      calendarBody: "Preu mitjà {price}. Cost aprox. {cost} ({load}).",
       shareTitle: "Quan engegar-ho",
-      shareLines: ({ task, range, hours, price, cost, kw }) => [
+      shareLines: ({ task, range, hours, price, cost, load }) => [
         `${task}: millor moment ${range} (${hours} h)`,
         `Preu mitjà: ${price}`,
-        `Cost aprox.: ${cost} a ${kw} kW`,
+        `Cost aprox.: ${cost} (${load})`,
       ],
       none: "Avui ja no queden {hours} h seguides. Mira el dia de demà.",
     },
@@ -351,7 +355,7 @@ export default {
       show: "Mira demà",
     },
     tariff: {
-      first: "Abans de res",
+      first: "Per ajustar els consells",
       question: "Quina tarifa de llum tens?",
       questionBody: "Moure la rentadora a una hora barata només estalvia amb PVPC. Amb altres tarifes el que compta és una altra cosa, i t'ho diem.",
       change: "Canvia la tarifa",

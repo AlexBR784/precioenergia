@@ -125,7 +125,7 @@ const flatDay = ({ isFlat, spread, units }) => {
   };
 };
 
-const rightNow = ({ stats, units, currentHour, energyCost }) => {
+const rightNow = ({ stats, units, currentHour, energyCost, level }) => {
   if (!stats.isToday) return null;
 
   // La hora actual se busca aquí en vez de tomar `stats.current`: ese lo
@@ -145,7 +145,9 @@ const rightNow = ({ stats, units, currentHour, energyCost }) => {
       kicker: t("tips.insights.nowKicker", { hour: current.datetime }),
       tone: "success",
       icon: "clock",
-      title: t("tips.insights.goodNowTitle"),
+      // Va justo debajo de "Hoy es un día caro": dicho sin más, "buen momento"
+      // parecía llevarle la contraria.
+      title: t(level === "expensive" ? "tips.insights.goodNowExpensiveTitle" : "tips.insights.goodNowTitle"),
       body: t("tips.insights.goodNowBody", { price, tier: PRICE_TIER_LABELS[tier].toLowerCase() }),
     };
   }
@@ -173,7 +175,7 @@ const rightNow = ({ stats, units, currentHour, energyCost }) => {
     kicker: t("tips.insights.nowKicker", { hour: current.datetime }),
     tone: tier === "high" ? "danger" : "warning",
     icon: "clock",
-    title: t("tips.insights.badNowTitle"),
+    title: t(level === "cheap" ? "tips.insights.badNowCheapTitle" : "tips.insights.badNowTitle"),
     body: t("tips.insights.badNowBody", { price, advice }),
   };
 };
@@ -378,9 +380,10 @@ export const buildInsights = ({
     valley: findRanges(energyCost, { hours: VALLEY_HOURS, topN: 1 }),
   };
 
+  const verdict = buildVerdict(context);
   return {
-    verdict: buildVerdict(context),
-    insights: RULES.map((rule) => rule(context)).filter(Boolean),
+    verdict,
+    insights: RULES.map((rule) => rule({ ...context, level: verdict.level })).filter(Boolean),
   };
 };
 

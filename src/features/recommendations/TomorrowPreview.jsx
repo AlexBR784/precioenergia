@@ -39,7 +39,7 @@ const trendOf = ({ changePct, todayAverage, tomorrowAverage }) => {
 
 
 /**
- * Mañana en una línea, al final de "Qué hacer hoy" (con el estilo de las filas
+ * Mañana en una línea, al final de "Cómo viene el día" (con el estilo de las filas
  * de "Para tener en cuenta"): cómo pinta y sus mejores horas. El detalle está
  * al elegir "Mañana" en el selector de día.
  */

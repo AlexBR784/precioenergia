@@ -41,10 +41,11 @@ export function RecommendationsTab({
   // El reloj entra por estado, no se lee dentro de la lógica: con la pestaña
   // abierta un rato, "ahora mismo estás en una hora cara" dejaría de ser cierto.
   const now = useNow();
-  // Sin PVPC (o sin saberlo) va antes un bloque sobre la tarifa: el plan del
-  // día se separa de él con una línea.
+  // Con tramos o precio fijo, lo primero es lo que decide su factura. Sin saber
+  // la tarifa se pregunta después de los aparatos: la pregunta ocupaba la
+  // pantalla entera del móvil y tapaba lo que se viene a buscar.
   const { prefs } = useEnergyPrefs();
-  const afterTariff = prefs.tariff !== TARIFFS.PVPC;
+  const otherTariff = prefs.tariff === TARIFFS.PERIODS || prefs.tariff === TARIFFS.FIXED;
 
   const stats = usePriceStats(energyCost, date);
   const isFuture = useMemo(() => dayjs(date).isAfter(dayjs(), "day"), [date]);
@@ -136,14 +137,29 @@ export function RecommendationsTab({
 
   if (loading) return <RecommendationsSkeleton />;
 
+  const showTomorrow = () => onDateChange(dayjs().add(1, "day"));
+  const tariffAdvice = <TariffAdvice date={date} isToday={stats.isToday} now={now} onOpenBill={onOpenBill} />;
+
   return (
     <Stack spacing={{ xs: 4, md: 5 }}>
       {dateControl}
 
       {/* Sin PVPC los consejos por horas no ahorran: primero, lo que sí. */}
-      <TariffAdvice date={date} isToday={stats.isToday} now={now} onOpenBill={onOpenBill} />
+      {otherTariff && tariffAdvice}
 
-      <Box sx={afterTariff ? { pt: 3, borderTop: 1, borderColor: "divider" } : undefined}>
+      {/* La respuesta concreta ("la lavadora, a las 15:00"), lo primero. */}
+      <WhenToRun
+        energyCost={energyCost}
+        units={units}
+        isToday={stats.isToday}
+        date={date}
+        divider={otherTariff}
+        onShowTomorrow={showTomorrow}
+      />
+
+      {!otherTariff && tariffAdvice}
+
+      <Box sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
         <DayPlan
           insights={insights}
           whenLabel={stats.isToday ? "today" : isFuture ? "future" : "past"}
@@ -156,16 +172,12 @@ export function RecommendationsTab({
             stats.isToday && forecast?.available ? (
               <TomorrowNote
                 forecast={forecast}
-                onShowTomorrow={() => onDateChange(dayjs().add(1, "day"))}
+                onShowTomorrow={showTomorrow}
               />
             ) : null
           }
         />
       </Box>
-
-      {/* Los consejos de arriba dan por supuesta una tarea genérica; esta
-          sección responde a la concreta ("mi coche, 4 h a 7,4 kW"). */}
-      <WhenToRun energyCost={energyCost} units={units} isToday={stats.isToday} date={date} />
     </Stack>
   );
 }

@@ -38,11 +38,11 @@ function ChangeTariffButton() {
   );
 }
 
-/** Primera visita: sin saber la tarifa, los consejos por horas pueden no servir. */
+/** Primera visita: sin saber la tarifa, los consejos por horas pueden no servir. Va tras los aparatos. */
 function TariffQuestion() {
   const { prefs, updatePrefs } = useEnergyPrefs();
   return (
-    <Section id="tariff-question" kicker={t("tips.tariff.first")} title={t("tips.tariff.question")} divider={false}>
+    <Section id="tariff-question" kicker={t("tips.tariff.first")} title={t("tips.tariff.question")}>
       <Typography color="text.secondary" sx={{ mt: -1, mb: 2 }}>
         {t("tips.tariff.questionBody")}
       </Typography>

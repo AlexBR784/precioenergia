@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import AddIcon from "@mui/icons-material/Add";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import RemoveIcon from "@mui/icons-material/Remove";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CheckIcon from "@mui/icons-material/Check";
@@ -26,6 +27,7 @@ import WaterHeaterIcon from "@mui/icons-material/HotTubOutlined";
 import CarIcon from "@mui/icons-material/ElectricCarOutlined";
 
 import { usePowerKw, readStoredPower } from "../../hooks/usePowerKw";
+import { TARIFFS, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { useNow } from "../../hooks/useNow";
 import { downloadIcs } from "../../utils/calendar";
 import { shareText } from "../../utils/share";
@@ -37,23 +39,45 @@ import { formatNumber } from "../../i18n/format";
 import Hint from "../../guide/Hint";
 
 /**
- * Aparatos típicos de una casa con su duración y potencia habituales. Un
- * particular no sabe que su lavadora son "2 kW": sabe que tiene lavadora.
- * Elegir uno rellena horas y potencia; "Otro" deja ajustarlas a mano.
+ * Aparatos típicos de una casa, con lo que dura y lo que gasta (kWh) cada uso.
+ * Un particular no sabe que su lavadora son "2 kW": sabe que tiene lavadora.
+ * "Otro" deja poner duración y potencia a mano.
+ *
+ * Se guarda el gasto y no la potencia de la placa: una lavadora de 2 kW solo
+ * los pide mientras calienta el agua. Contarlos las dos horas daba 4 kWh por
+ * lavado, cuatro veces lo real, y un coste y un ahorro igual de inflados.
+ *
+ * Lavadora, lavavajillas, secadora y horno: media por uso de los análisis de la
+ * OCU (1,03 · 0,76 · 2,0 · 0,9 kWh). Termo: calentar unos 80 L. Coche: 4 h en
+ * un cargador de casa de 7,4 kW.
+ * https://www.ocu.org/vivienda-y-energia/equipamiento-hogar/consejos/electrodomesticos-cuanto-consumen
  */
 const APPLIANCES = [
-  { id: "washer", hours: 2, kw: 2, Icon: LaundryIcon },
-  { id: "dishwasher", hours: 2, kw: 1.5, Icon: DishwasherIcon },
-  { id: "dryer", hours: 1, kw: 2.5, Icon: DryerIcon },
-  { id: "oven", hours: 1, kw: 2, Icon: OvenIcon },
-  { id: "heater", hours: 3, kw: 1.5, Icon: WaterHeaterIcon },
-  { id: "ev", hours: 4, kw: 7.4, Icon: CarIcon },
+  { id: "washer", hours: 2, kwh: 1, Icon: LaundryIcon },
+  { id: "dishwasher", hours: 2, kwh: 0.8, Icon: DishwasherIcon },
+  { id: "dryer", hours: 1, kwh: 2, Icon: DryerIcon },
+  { id: "oven", hours: 1, kwh: 0.9, Icon: OvenIcon },
+  { id: "heater", hours: 3, kwh: 4.5, Icon: WaterHeaterIcon },
+  { id: "ev", hours: 4, kwh: 29.6, Icon: CarIcon },
 ].map((appliance) => ({
   ...appliance,
+  /** Potencia media durante el uso: con ella se calcula el coste por horas. */
+  kw: appliance.kwh / appliance.hours,
   get label() {
     return t(`tips.when.appliances.${appliance.id}`);
   },
 }));
+
+/**
+ * Potencias que pone un aparato (las de ahora y las de antes: 2, 1,5 y 2,5 kW).
+ * Cualquier otra guardada la escribió el usuario, y entonces se abre en "Otro".
+ */
+const PRESET_KW = new Set([...APPLIANCES.map((appliance) => appliance.kw), 2, 1.5, 2.5]);
+
+const initialAppliance = () => {
+  const { value, isCustom } = readStoredPower();
+  return isCustom && !PRESET_KW.has(value) ? null : APPLIANCES[0].id;
+};
 
 const MAX_HOURS = 12;
 /**
@@ -142,14 +166,22 @@ function DayBars({ energyCost, best, isToday, currentHour }) {
  * una sola alternativa que de verdad sea otro momento del día.
  *
  * Con el día de hoy siempre se mira desde ahora; para el resto, "Mañana".
+ *
+ * Abre Consejos, así que `divider` solo se pide si lleva algo encima. Mientras
+ * no se sepa que la tarifa es PVPC, el subtítulo dice para cuál son los números.
  */
-export function WhenToRun({ energyCost, units, isToday, date }) {
+export function WhenToRun({ energyCost, units, isToday, date, divider = false, onShowTomorrow }) {
+  const { prefs } = useEnergyPrefs();
+  // El aparato elegido, o `null` con "Otro" (duración y potencia a mano).
+  const [applianceId, setApplianceId] = useState(initialAppliance);
   const [hours, setHours] = useState(2);
-  const [customOpen, setCustomOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [calendarButton, setCalendarButton] = useState(null);
+  // La pista del calendario espera a que se elija algo: al abrir la sección
+  // taparía justo la respuesta.
+  const [touched, setTouched] = useState(false);
 
-  // La potencia se comparte con los consejos ("Lo que cambia en euros").
+  // La potencia se comparte con la columna "1 h a X kW" de Precios.
   const { powerKw, setPowerKw } = usePowerKw();
   const [powerText, setPowerText] = useState(() => String(readStoredPower().value).replace(".", ","));
 
@@ -163,9 +195,14 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
     return Math.max(1, Math.min(MAX_HOURS, available));
   }, [energyCost, isToday, currentHour]);
 
-  // Si a esta hora quedan menos horas de las pedidas, se usa el máximo posible
-  // sin pisar lo que el usuario eligió.
-  const effectiveHours = Math.min(hours, maxHours);
+  const appliance = APPLIANCES.find((item) => item.id === applianceId) ?? null;
+  const showCustom = !appliance;
+  const kw = appliance ? appliance.kw : powerKw;
+
+  // Con "Otro", si a esta hora quedan menos horas de las pedidas se usa el
+  // máximo posible sin pisar lo que el usuario eligió. Un aparato no se acorta:
+  // media lavadora no existe, y si no cabe hoy se dice.
+  const effectiveHours = appliance ? appliance.hours : Math.min(hours, maxHours);
 
   const ranges = useMemo(
     () => findRanges(energyCost, { hours: effectiveHours, onlyFuture: isToday, currentHour, topN: 48 }).best,
@@ -179,16 +216,12 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
       )
     : null;
 
-  const selectedAppliance = APPLIANCES.find(
-    (appliance) => appliance.hours === effectiveHours && appliance.kw === powerKw
-  );
-  const showCustom = customOpen || !selectedAppliance;
-
-  const chooseAppliance = (appliance) => {
-    setHours(appliance.hours);
-    setPowerKw(appliance.kw);
-    setPowerText(String(appliance.kw).replace(".", ","));
-    setCustomOpen(false);
+  const chooseAppliance = (next) => {
+    setTouched(true);
+    setApplianceId(next.id);
+    setHours(next.hours);
+    setPowerKw(next.kw);
+    setPowerText(String(next.kw).replace(".", ","));
   };
 
   const handlePowerChange = (event) => {
@@ -199,24 +232,27 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
   };
 
   const status = bestRange ? rangeStatus(bestRange, currentHour, isToday) : null;
-  const bestCost = bestRange ? euroCost(bestRange.sumPrice, powerKw) : null;
-  const powerLabel = formatNumber(powerKw);
-  const taskName = selectedAppliance ? selectedAppliance.label : t("tips.when.genericAppliance", { kw: powerLabel });
+  const bestCost = bestRange ? euroCost(bestRange.sumPrice, kw) : null;
+  const taskName = appliance ? appliance.label : t("tips.when.genericAppliance", { kw: formatNumber(kw) });
+  /** De qué consumo sale el coste: "≈ 1 kWh en 2 h" o, a mano, "2 h a 2 kW". */
+  const load = appliance
+    ? t("tips.when.energy", { kwh: formatNumber(appliance.kwh), hours: effectiveHours })
+    : t("tips.when.costContext", { hours: effectiveHours, kw: formatNumber(kw) });
 
   // Ahorro honesto: frente a ponerlo al llegar a casa; si esa es justo la mejor
   // hora (o no cabe en el día), frente a una hora cualquiera (la media del día).
   const savingText = useMemo(() => {
     if (!bestRange || bestCost == null) return null;
     const minimum = 0.01;
-    const home = bestRange.startHour !== HOME_HOUR ? costFrom(energyCost, HOME_HOUR, effectiveHours, powerKw) : null;
+    const home = bestRange.startHour !== HOME_HOUR ? costFrom(energyCost, HOME_HOUR, effectiveHours, kw) : null;
     if (home != null && home - bestCost >= minimum) {
       return t("tips.when.vsEvening", { amount: formatEuros(home - bestCost), time: hhmm(HOME_HOUR) });
     }
     const average = energyCost.reduce((sum, item) => sum + item.value, 0) / energyCost.length;
-    const typical = euroCost(average * effectiveHours, powerKw);
+    const typical = euroCost(average * effectiveHours, kw);
     if (typical - bestCost >= minimum) return t("tips.when.vsAverage", { amount: formatEuros(typical - bestCost) });
     return null;
-  }, [bestRange, bestCost, energyCost, effectiveHours, powerKw]);
+  }, [bestRange, bestCost, energyCost, effectiveHours, kw]);
 
   // Compartir con el menú del sistema (WhatsApp…) o, en escritorio, copiar.
   const shareBest = async () => {
@@ -227,7 +263,7 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
       hours: effectiveHours,
       price: formatPriceWithUnits(bestRange.avgPrice, units),
       cost: formatEuros(bestCost),
-      kw: powerLabel,
+      load,
     }).join("\n");
     const result = await shareText({ title: t("tips.when.shareTitle"), text });
     if (result === "copied") {
@@ -250,7 +286,7 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
       description: t("tips.when.calendarBody", {
         price: formatPriceWithUnits(bestRange.avgPrice, units),
         cost: formatEuros(bestCost),
-        kw: powerLabel,
+        load,
       }),
     });
   };
@@ -266,12 +302,16 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
   });
 
   return (
-    <Box component="section" aria-labelledby="when-heading" sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
+    <Box
+      component="section"
+      aria-labelledby="when-heading"
+      sx={divider ? { pt: 3, borderTop: 1, borderColor: "divider" } : undefined}
+    >
       <Typography variant="h2" component="h2" id="when-heading">
         {t("tips.when.title")}
       </Typography>
       <Typography color="text.secondary" sx={{ mt: 0.25 }}>
-        {t("tips.when.body")}
+        {t(prefs.tariff === TARIFFS.PVPC ? "tips.when.body" : "tips.when.bodyPvpc")}
       </Typography>
 
       <Stack
@@ -283,15 +323,15 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
         role="group"
         aria-label={t("tips.when.appliance")}
       >
-        {APPLIANCES.map((appliance) => {
-          const { Icon } = appliance;
-          const selected = !showCustom && selectedAppliance?.id === appliance.id;
+        {APPLIANCES.map((item) => {
+          const { Icon } = item;
+          const selected = item.id === applianceId;
           return (
             <Chip
-              key={appliance.id}
+              key={item.id}
               icon={<Icon fontSize="small" />}
-              label={selected ? `${appliance.label} · ${appliance.hours} h` : appliance.label}
-              onClick={() => chooseAppliance(appliance)}
+              label={selected ? `${item.label} · ${item.hours} h` : item.label}
+              onClick={() => chooseAppliance(item)}
               variant="outlined"
               aria-pressed={selected}
               sx={chipSx(selected)}
@@ -301,7 +341,7 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
         <Chip
           icon={<TuneIcon fontSize="small" />}
           label={t("tips.when.other")}
-          onClick={() => setCustomOpen(true)}
+          onClick={() => setApplianceId(null)}
           variant="outlined"
           aria-pressed={showCustom}
           aria-expanded={showCustom}
@@ -408,7 +448,7 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
               </Typography>
             )}
             <Typography variant="caption" color="text.secondary" component="p" className="tabular" sx={{ mt: 0.25 }}>
-              {t("tips.when.costContext", { hours: effectiveHours, kw: powerLabel })} ·{" "}
+              {load} ·{" "}
               {t("tips.when.average", { price: formatPriceWithUnits(bestRange.avgPrice, units) })}
             </Typography>
           </Box>
@@ -429,7 +469,7 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
                 {t("tips.when.calendar")}
               </Button>
             )}
-            <Hint id="calendar" anchor={calendarButton} />
+            <Hint id="calendar" anchor={calendarButton} enabled={touched} />
             <Button
               size="small"
               onClick={shareBest}
@@ -441,16 +481,21 @@ export function WhenToRun({ energyCost, units, isToday, date }) {
               <Typography variant="body2" color="text.secondary" className="tabular" sx={{ ml: { sm: "auto" }, pl: 0.5 }}>
                 {t("tips.when.alternative", {
                   range: formatRangeLabel(alternative),
-                  cost: formatEuros(euroCost(alternative.sumPrice, powerKw)),
+                  cost: formatEuros(euroCost(alternative.sumPrice, kw)),
                 })}
               </Typography>
             )}
           </Stack>
         </Box>
       ) : (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2.5 }}>
-          {t("tips.when.none", { hours: effectiveHours })}
-        </Typography>
+        <Box aria-live="polite" sx={{ mt: 2.5, pt: 2.5, borderTop: 1, borderColor: "divider" }}>
+          <Typography color="text.secondary">{t("tips.when.none", { hours: effectiveHours })}</Typography>
+          {isToday && onShowTomorrow && (
+            <Button size="small" onClick={onShowTomorrow} endIcon={<ArrowForwardIcon />} sx={{ mt: 1, ml: -0.5 }}>
+              {t("tips.tomorrow.show")}
+            </Button>
+          )}
+        </Box>
       )}
     </Box>
   );
