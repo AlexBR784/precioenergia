@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
+import { REE_TIMEOUT_MS } from "../utils/ree";
 
 const ENDPOINT = "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real";
 
@@ -21,7 +22,7 @@ const loadChunk = (start, end) => {
   const request = axios
     .get(`${ENDPOINT}?start_date=${start}T00:00&end_date=${end}T23:59&time_trunc=hour`, {
       withCredentials: false,
-      timeout: 20_000,
+      timeout: REE_TIMEOUT_MS,
     })
     .then((response) => {
       const series = (response?.data?.included ?? []).find((item) =>

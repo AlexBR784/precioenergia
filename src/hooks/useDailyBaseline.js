@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { REE_TIMEOUT_MS } from "../utils/ree";
 
 /**
  * Media de precio de los días anteriores, como referencia para poder decir si
@@ -78,7 +79,7 @@ export const useDailyBaseline = (
     axios
       .get(
         `${ENDPOINT}?start_date=${start}T00:00&end_date=${end}T23:59&time_trunc=hour`,
-        { withCredentials: false, timeout: 8000 }
+        { withCredentials: false, timeout: REE_TIMEOUT_MS }
       )
       .then((response) => {
         if (cancelled) return;

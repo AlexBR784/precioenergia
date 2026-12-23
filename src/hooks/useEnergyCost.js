@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
+import { REE_TIMEOUT_MS } from "../utils/ree";
 
 const ENDPOINT =
   "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real";
@@ -21,10 +22,18 @@ export const useEnergyCost = () => {
   const [cheapPrice, setCheapPrice] = useState(null);
   const [timeoutFlag, setTimeoutFlag] = useState(false);
   const [noData, setNoData] = useState(false);
+  const pending = useRef(null);
 
   const fetchEnergyCost = useCallback(async (date = new Date()) => {
     const day = formatDay(date);
     const targetUrl = `${ENDPOINT}?start_date=${day}T00:00&end_date=${day}T23:59&time_trunc=hour`;
+
+    // Solo cuenta el último día pedido. Un día pasado puede tardar 10 s: sin
+    // cancelarlo, al volver a hoy sus precios llegaban después y se enseñaban
+    // como si fueran los de hoy.
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
 
     // Reiniciar el estado en cada petición: sin esto, un reintento tras un
     // error se quedaría atrapado mostrando el error anterior para siempre.
@@ -36,9 +45,11 @@ export const useEnergyCost = () => {
     try {
       response = await axios.get(targetUrl, {
         withCredentials: false,
-        timeout: 8000,
+        timeout: REE_TIMEOUT_MS,
+        signal: controller.signal,
       });
     } catch (error) {
+      if (controller.signal.aborted) return;
       // La API responde 502 cuando aún no hay datos publicados para ese día.
       if (error?.response?.status === 502) {
         setNoData(true);
@@ -48,6 +59,8 @@ export const useEnergyCost = () => {
       setLoading(false);
       return;
     }
+
+    if (controller.signal.aborted) return;
 
     // La respuesta trae dos series: PVPC (horaria) y "Precio mercado spot"
     // (cuartohoraria, 96 valores). Coger `included[0]` a ciegas funcionaba solo
