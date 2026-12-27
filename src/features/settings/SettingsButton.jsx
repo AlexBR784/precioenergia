@@ -25,21 +25,22 @@ export function SettingsButton({ pricesShown }) {
   // La cabecera no la tapa nada: aquí vale la pantalla entera.
   const place = { anchor, placement: "bottom-end", visibleArea: "0px" };
 
+  // Solo sale una pista por visita y las tres señalan aquí, así que van en orden: qué
+  // son los precios, dónde se elige la tarifa y, cuando no quede ninguna, instalarla.
+  const taxes = !prefs.taxesChosen;
+  const supply = taxes && !prefs.tariff && !prefs.region;
+  const pending = (taxes && !seen.taxes) || (supply && !seen.supply);
+
   return (
     <>
       <ButtonBase id="ajustes" ref={setAnchor} onClick={openSettings} aria-haspopup="dialog" sx={textButton}>
         {t("layout.settings.title")}
       </ButtonBase>
       {/* Quien ya usaba la web ve subir todas las cifras: se le dice por qué. */}
-      <Hint id="taxes" enabled={pricesShown && !open && !prefs.taxesChosen} {...place} />
-      {/* Solo con la anterior ya vista: las dos señalan aquí y podía salir cualquiera. */}
-      <Hint
-        id="supply"
-        enabled={pricesShown && Boolean(seen.taxes) && !prefs.tariff && !prefs.region && !prefs.taxesChosen}
-        {...place}
-      />
+      <Hint id="taxes" enabled={pricesShown && !open && taxes} {...place} />
+      <Hint id="supply" enabled={pricesShown && supply && Boolean(seen.taxes)} {...place} />
       {/* Desde la tercera visita: quien vuelve tanto es quien la querrá a mano. */}
-      <Hint id="install" enabled={Boolean(install) && !open && visits >= 3} {...place} />
+      <Hint id="install" enabled={Boolean(install) && !open && visits >= 3 && !pending} {...place} />
     </>
   );
 }
