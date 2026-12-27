@@ -7,7 +7,7 @@ import { claimHint, hintAllowed, hintWait } from "./guideStore";
 import BoltMascot from "../components/BoltMascot";
 import { t } from "../i18n";
 
-/** Lo que tapan arriba la cabecera y abajo la barra de secciones en móvil. */
+/** Lo que tapan, arriba, la cabecera del ordenador y, abajo, la barra de secciones del móvil. */
 const VISIBLE_AREA = "-72px 0px -96px 0px";
 /** ¿Hay ya algún rayo con cara a la vista (el veredicto, un aviso)? Entonces la pista va sin él. */
 const mascotInView = () =>

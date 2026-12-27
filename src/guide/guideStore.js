@@ -106,14 +106,23 @@ export const hintAllowed = (id) =>
 export const hintWait = () =>
   state.visits > 1 ? 0 : Math.max(0, FIRST_VISIT_DELAY - (Date.now() - session.startedAt));
 
+const markSeen = (id) => {
+  state = { ...state, seen: { ...state.seen, [id]: true } };
+  persist();
+  notify();
+};
+
 /** Reserva la pista: queda vista para siempre y ocupa el hueco de esta visita. */
 export const claimHint = (id) => {
   if (!hintAllowed(id)) return false;
   session.hintShown = true;
-  state = { ...state, seen: { ...state.seen, [id]: true } };
-  persist();
-  notify();
+  markSeen(id);
   return true;
+};
+
+/** Ya no hace falta: se ha llegado sin ella a lo que enseñaba. */
+export const skipHint = (id) => {
+  if (!state.seen[id]) markSeen(id);
 };
 
 /** Apunta en qué visita se enseñaron las novedades. */

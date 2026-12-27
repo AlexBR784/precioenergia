@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * Sección activa de la app, en la URL (`#/precios`, `#/consejos`…).
@@ -34,12 +34,7 @@ export const useSection = () => {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  /** Ir a una sección desde código (botones como "Ver consejos del día"). */
-  const navigate = useCallback((next) => {
-    window.location.hash = sectionHref(next).slice(1);
-  }, []);
-
-  return { section, navigate };
+  return { section };
 };
 
 export default useSection;

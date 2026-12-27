@@ -6,7 +6,7 @@ import { t } from "../../i18n";
  * Lógica pura de la pestaña de carburantes: catálogo de combustibles,
  * normalización de lo que devuelve el Ministerio y cálculos sobre las
  * gasolineras. Sin React ni red, para poder razonar sobre ella (y testearla)
- * aparte, igual que `dayInsights.js` y `cheapRanges.js`.
+ * aparte, igual que `dayVerdict.js` y `cheapRanges.js`.
  */
 
 /**

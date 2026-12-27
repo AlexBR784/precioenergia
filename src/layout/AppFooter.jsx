@@ -1,14 +1,20 @@
+/* eslint-disable react/prop-types */
 import { Box, Container, Link, Stack, Typography } from "@mui/material";
 import { REGIONS } from "../data/spain";
-import { useEnergyPrefs } from "../hooks/useEnergyPrefs";
+import { hasContract, useEnergyPrefs } from "../hooks/useEnergyPrefs";
 import { t } from "../i18n";
-import { openTour } from "../guide/guideStore";
 import { formatNumber } from "../i18n/format";
 
 const percent = (rate) => `${formatNumber(rate * 100, { maximumFractionDigits: 2 })} %`;
 
-/** Pie con la atribución a la fuente de datos. Antes no existía. */
-export function AppFooter() {
+/**
+ * ¿Sale el precio de cada hora? En Precios, siempre; en Consejos, solo a quien lo paga. En Factura no:
+ * su total sí lleva la potencia y el contador.
+ */
+const showsHourlyPrice = (section, tariff) => section === "prices" || (section === "tips" && !hasContract(tariff));
+
+/** Pie con la atribución a la fuente de datos y qué incluye el precio de la hora. */
+export function AppFooter({ section }) {
   const { prefs, region } = useEnergyPrefs();
   const { tax } = REGIONS[region];
 
@@ -48,20 +54,13 @@ export function AppFooter() {
               {t("layout.footer.fuel")}
             </Link>
           </Typography>
-          <Link
-            component="button"
-            variant="caption"
-            underline="hover"
-            onClick={openTour}
-            sx={{ fontWeight: 600, minHeight: 24 }}
-          >
-            {t("guide.tour.open")}
-          </Link>
-          <Typography variant="caption" color="text.secondary">
-            {prefs.withTaxes
-              ? t("layout.footer.withTaxes", { tax: tax.name, rate: percent(tax.rate) })
-              : t("layout.footer.withoutTaxes")}
-          </Typography>
+          {showsHourlyPrice(section, prefs.tariff) && (
+            <Typography variant="caption" color="text.secondary">
+              {prefs.withTaxes
+                ? t("layout.footer.withTaxes", { tax: tax.name, rate: percent(tax.rate) })
+                : t("layout.footer.withoutTaxes")}
+            </Typography>
+          )}
         </Stack>
       </Container>
     </Box>

@@ -14,9 +14,3 @@ export const TARIFF_OPTIONS = [TARIFFS.PVPC, TARIFFS.PERIODS, TARIFFS.FIXED].map
 
 export const tariffLabel = (tariff) =>
   Object.values(TARIFFS).includes(tariff) ? t(`supply.tariffs.${tariff}.short`) : t("supply.tariffs.none");
-
-/** "3,45" -> 3.45; vacío, cero o basura -> null. */
-export const numberOrNull = (text) => {
-  const value = parseFloat(String(text).replace(",", "."));
-  return Number.isFinite(value) && value > 0 ? value : null;
-};

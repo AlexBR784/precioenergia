@@ -105,6 +105,34 @@ export const marketBill = ({ kwh, days, contractedKw, prices, split = DEFAULT_SP
   return { ...closeBill({ energy, power, days, region }), assumedPower: !powerKwDay };
 };
 
+/** Una factura de `days` días, llevada a un mes de 30. */
+export const inOneMonth = (bill, days) => {
+  const share = 30 / days;
+  return {
+    ...bill,
+    total: bill.total * share,
+    lines: bill.lines.map((line) => ({ ...line, amount: line.amount * share })),
+  };
+};
+
+/**
+ * Cuál de las dos facturas de un mes sale más barata (`null` si es menos de un
+ * euro) y lo que se ahorra al año. `low` y `high` van ya sin céntimos y lo que
+ * hay de una a otra es la diferencia que se enseña: si se redondeara aparte, a
+ * veces no cuadraría con las dos cifras de al lado. Lo del año, a decenas: con
+ * más detalle aparentaría una exactitud que no tiene.
+ */
+export const compareBills = (pvpc, contract) => {
+  const difference = contract.total - pvpc.total;
+  if (Math.abs(difference) < 1) return { cheaper: null };
+  return {
+    cheaper: difference > 0 ? "pvpc" : "contract",
+    low: Math.round(Math.min(pvpc.total, contract.total)),
+    high: Math.round(Math.max(pvpc.total, contract.total)),
+    perYear: Math.round((Math.abs(difference) * 12) / 10) * 10,
+  };
+};
+
 // ---------------------------------------------------------------------------
 // Bono social: ¿podría tenerlo?
 // ---------------------------------------------------------------------------

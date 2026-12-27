@@ -2,13 +2,13 @@
 import { Stack } from "@mui/material";
 import dayjs from "dayjs";
 
-import PriceFiltersBar from "./PriceFiltersBar";
 import PriceSummary from "./PriceSummary";
 import HourByHour from "./HourByHour";
 import MonthlyHistory from "./MonthlyHistory";
 import PricesSkeleton from "./PricesSkeleton";
 import TomorrowPreview from "../recommendations/TomorrowPreview";
 import { convertPrice, exportDecimalsFor } from "./priceFormat";
+import DaySelector from "../../components/DaySelector";
 import { EmptyState, ErrorState } from "../../components/StateViews";
 import { usePriceStats, hourOf } from "../../hooks/usePriceStats";
 import { downloadCsv } from "../../utils/downloadCsv";
@@ -51,18 +51,10 @@ export function PricesTab({
     ]);
   };
 
-  // Los ajustes se quedan visibles también sin datos, con error o mientras
-  // carga: si no, al elegir "Mañana" antes de las 20:15, o un día pasado que
-  // tarda en llegar, no habría forma de volver a hoy.
-  const filters = (
-    <PriceFiltersBar
-      label={t("prices.settings")}
-      date={date}
-      onDateChange={onDateChange}
-      // La pista espera a que haya precios: nunca sobre la carga o un error.
-      hint={!loading && !timeoutFlag && !noData}
-    />
-  );
+  // El día se queda visible también sin datos, con error o mientras carga: si no, al
+  // elegir "Mañana" antes de las 20:15, o un día pasado que tarda en llegar, no habría
+  // forma de volver a hoy.
+  const days = <DaySelector value={date} onChange={onDateChange} />;
 
   if (noData) {
     const empty = (
@@ -75,7 +67,7 @@ export function PricesTab({
     const isTomorrow = dayjs(date).isSame(dayjs().add(1, "day"), "day");
     return (
       <Stack spacing={3}>
-        {filters}
+        {days}
         {/* Mañana sin PVPC: el avance con el mercado mayorista, si ya lo hay. */}
         {isTomorrow ? <TomorrowPreview fallback={empty} /> : empty}
       </Stack>
@@ -85,7 +77,7 @@ export function PricesTab({
   if (timeoutFlag) {
     return (
       <Stack spacing={3}>
-        {filters}
+        {days}
         <ErrorState
           title={t("prices.error.title")}
           description={t("prices.error.body")}
@@ -98,7 +90,7 @@ export function PricesTab({
   if (loading) {
     return (
       <Stack spacing={{ xs: 3, md: 5 }}>
-        {filters}
+        {days}
         <PricesSkeleton />
       </Stack>
     );
@@ -106,7 +98,7 @@ export function PricesTab({
 
   return (
     <Stack spacing={{ xs: 3, md: 5 }}>
-      {filters}
+      {days}
 
       {/* La hora elegida es de un día: al cambiar de día, se olvida. */}
       <PriceSummary key={dayjs(date).format("YYYY-MM-DD")} stats={stats} units={units} date={date} />

@@ -58,7 +58,8 @@ export const useDailyBaseline = (
   const [state, setState] = useState({
     baseline: null,
     sampleDays: 0,
-    loading: false,
+    // Hasta que llegue la primera: sin pedir también es "aún no se sabe".
+    loading: true,
     error: false,
   });
 

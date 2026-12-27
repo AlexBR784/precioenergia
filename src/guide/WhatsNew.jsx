@@ -5,23 +5,24 @@ import NewIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import ChevronIcon from "@mui/icons-material/ChevronRight";
 import BillIcon from "@mui/icons-material/ReceiptLongOutlined";
-import SupplyIcon from "@mui/icons-material/TuneOutlined";
+import SettingsIcon from "@mui/icons-material/TuneOutlined";
 import LanguageIcon from "@mui/icons-material/TranslateOutlined";
 import NavIcon from "@mui/icons-material/ExploreOutlined";
 
 import { dismissWhatsNew, markWhatsNewShown, openTour, useGuide } from "./guideStore";
+import { openSettings } from "../features/settings/settingsStore";
 import { sectionHref } from "../hooks/useSection";
 import { t } from "../i18n";
 
-/** Lo nuevo y, si se puede ir a verlo, a qué sección lleva. */
+/** Lo nuevo y, si se puede ir a verlo, a qué sección lleva o qué abre. */
 const ITEMS = [
   { id: "bill", Icon: BillIcon, section: "bill" },
-  { id: "supply", Icon: SupplyIcon, section: "prices" },
+  { id: "supply", Icon: SettingsIcon, onOpen: openSettings },
   { id: "languages", Icon: LanguageIcon },
   { id: "nav", Icon: NavIcon },
 ];
 
-function Item({ id, Icon, section }) {
+function Item({ id, Icon, section, onOpen }) {
   const content = (
     <>
       <Icon fontSize="small" color="primary" aria-hidden="true" sx={{ mt: 0.25 }} />
@@ -37,19 +38,20 @@ function Item({ id, Icon, section }) {
     </>
   );
   const row = { display: "flex", alignItems: "flex-start", gap: 1.5, py: 1, px: 1, mx: -1, borderRadius: 2 };
-  if (!section) return <Box sx={row}>{content}</Box>;
+  if (!section && !onOpen) return <Box sx={row}>{content}</Box>;
   return (
     <ButtonBase
-      component="a"
-      href={sectionHref(section)}
+      {...(section && { component: "a", href: sectionHref(section) })}
       // Ir a verlo cuenta como visto.
-      onClick={dismissWhatsNew}
+      onClick={(event) => {
+        onOpen?.(event);
+        dismissWhatsNew();
+      }}
       sx={{
         ...row,
         width: "100%",
         textAlign: "left",
         "&:hover": { bgcolor: "action.hover" },
-        "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" },
       }}
     >
       {content}

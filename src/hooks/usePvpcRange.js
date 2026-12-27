@@ -69,9 +69,11 @@ export const averageOf = (rows) =>
 /**
  * Hook sobre `fetchPvpcRange`. `start`/`end` son "YYYY-MM-DD"; con
  * `enabled = false` no pide nada (para cargar solo cuando hace falta).
+ * `retry` lo vuelve a pedir.
  */
 export const usePvpcRange = (start, end, enabled = true) => {
   const [state, setState] = useState({ loading: false, rows: null, error: false });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!enabled || !start || !end) return undefined;
@@ -83,9 +85,9 @@ export const usePvpcRange = (start, end, enabled = true) => {
     return () => {
       cancelled = true;
     };
-  }, [start, end, enabled]);
+  }, [start, end, enabled, attempt]);
 
-  return state;
+  return { ...state, retry: () => setAttempt((count) => count + 1) };
 };
 
 export default usePvpcRange;

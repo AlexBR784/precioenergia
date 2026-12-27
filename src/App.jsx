@@ -14,6 +14,7 @@ import { useNow } from "./hooks/useNow";
 import { useTomorrowPrices } from "./hooks/useTomorrowPrices";
 import { useEnergyPrefs } from "./hooks/useEnergyPrefs";
 import { useLiveTitle } from "./hooks/useLiveTitle";
+import { startPage } from "./utils/page";
 import WhatsNew from "./guide/WhatsNew";
 
 const UNITS_KEY = "precioenergia:units";
@@ -61,7 +62,7 @@ const withFactor = (rows, factor) =>
 
 function App() {
   // La sección va en la URL (`#/factura`): recargar, "atrás" y compartir funcionan.
-  const { section: activeTab, navigate } = useSection();
+  const { section: activeTab } = useSection();
   // El contenido cambia con un instante de retraso a propósito: la navegación
   // marca la sección nueva al momento y la sección, que pesa, se pinta después.
   const shownTab = useDeferredValue(activeTab);
@@ -154,12 +155,15 @@ function App() {
   useEffect(() => {
     if (previousView.current === viewKey) return;
     previousView.current = viewKey;
-    window.scrollTo({ top: 0 });
-    document.getElementById("contenido")?.focus({ preventScroll: true });
+    startPage();
   }, [viewKey]);
 
   return (
-    <AppShell section={maintenanceOpen ? null : activeTab} sectionLabel={sectionLabel}>
+    <AppShell
+      section={maintenanceOpen ? null : activeTab}
+      sectionLabel={sectionLabel}
+      pricesShown={viewKey === "prices" && !loading && !timeoutFlag && !noData}
+    >
       <Suspense fallback={<SectionFallback />}>
         {maintenanceOpen && <MaintenancePage />}
         {!maintenanceOpen && <WhatsNew />}
@@ -193,7 +197,6 @@ function App() {
             baseline={baseline}
             sampleDays={sampleDays}
             baselineLoading={baselineLoading}
-            onOpenBill={() => navigate("bill")}
           />
         )}
 

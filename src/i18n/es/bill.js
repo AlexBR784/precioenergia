@@ -1,3 +1,5 @@
+import { theHour } from "./hour.js";
+
 /** Pestaña Factura. */
 export default {
   lines: {
@@ -9,19 +11,58 @@ export default {
     tax: "{tax} ({rate} %)",
   },
 
-  estimator: {
-    title: "Tu factura de luz",
-    body: "Lo que pagas al mes: energía, potencia, impuestos y alquiler del contador.",
+  /** Las pestañas de la sección. */
+  views: {
+    label: "Qué quieres ver",
+    bill: "Luz",
+    usage: "Consumo real",
+    bonus: "Bono social",
+    gas: "Butano y gas",
+  },
+
+  /** La frase de arriba: dos líneas, "Unos 62 € / al mes con PVPC", y lo que la explica. */
+  answer: {
+    loading: "Calculando tu factura",
+    about: "Unos {amount}",
+    less: "{amount} menos",
+    same: "Casi lo mismo",
+    pvpc: "al mes con PVPC",
+    contract: "al mes con tu contrato",
+    either: "con PVPC que con tu contrato",
+    withPvpc: "con PVPC",
+    withContract: "con tu contrato",
+    instead: "{low} al mes en vez de {high}.",
+    perYear: "Al año, unos {amount} menos.",
+    perMonth: "Unos {amount} al mes.",
+    typical: "Es la factura de un hogar medio. Pon tus datos y verás la tuya.",
+    needsPrices: "Escribe los precios de tu contrato y verás con cuál pagas menos.",
+    withBonus: "Con el bono social; sin él, unos {amount}.",
+    includes: "Con energía, potencia, impuestos y contador.",
+    noPvpc: "No se ha podido cargar el precio del PVPC para compararlo.",
+  },
+
+  /** Las filas de datos. */
+  data: {
+    label: "Tus datos",
+    tariffHelp: "¿Tienes mercado libre? Elígelo y lo comparamos con el PVPC.",
+    energyPrice: "Precio de la energía",
+    periodPrices: { p1: "Precio en punta", p2: "Precio en llano", p3: "Precio en valle" },
+    pricesHelp: "Sin impuestos, como viene en tu factura.",
+    powerPrice: "Precio de la potencia",
+    powerPriceHelp: "Opcional. Viene en tu factura.",
+    perKwDay: "€/kW día",
     monthly: "Consumo al mes",
     monthlyFromFile: "Sale de tu archivo de consumo.",
     monthlyHelp: "En tu factura. Un hogar medio: 250 kWh.",
-    power: "Potencia contratada",
-    powerHelp: "En tu factura. Lo habitual: 3,45 o 4,6.",
+    valleyShare: "Consumo en valle",
+    valleyShareHelp: "De noche y los fines de semana.",
     bonus: "Bono social",
     bonusHelp: "Solo con PVPC.",
-    bonusNone: "No lo tengo",
-    bonusVulnerable: "Vulnerable ({percent}\u00a0%)",
-    bonusSevere: "Vulnerable severo ({percent}\u00a0%)",
+    bonusLevels: {
+      none: "No lo tengo",
+      vulnerable: "Vulnerable ({percent}\u00a0%)",
+      severe: "Vulnerable severo ({percent}\u00a0%)",
+    },
     household: "Hogar",
     householdHelp: "Marca los kWh con descuento.",
     households: {
@@ -30,27 +71,20 @@ export default {
       four: "4 o más personas",
       large: "Familia numerosa",
     },
-    contract: "Tu contrato (sin impuestos, como viene en la factura)",
-    energy: "Energía",
-    contractPower: "Potencia",
-    contractPowerHelp: "Opcional. Viene en tu factura.",
-    perKwDay: "€/kW día",
-    valleyShare: ({ percent }) => ["Consumo en valle (noches y fines de semana): ", percent],
-    noTariff: "¿Tienes mercado libre? Indícalo en «Mi suministro» y lo comparamos con el PVPC.",
-    loadError: "No se ha podido cargar el precio del PVPC de los últimos días. Vuelve a intentarlo más tarde.",
-    withPvpc: "Con PVPC",
-    withContract: "Con tu contrato",
-    perMonth: "al mes, con impuestos",
+  },
+
+  receipt: {
+    label: "Recibo de un mes",
+    perMonth: "Al mes",
+    pvpc: "Con PVPC",
+    contract: "Tu contrato",
+    total: "Total",
     noteFile: "Con tu consumo real hora a hora y el precio PVPC de cada hora.",
     noteAverage: "Con el precio medio del PVPC de los últimos 30 días ({price} sin impuestos). Si consumes sobre todo de noche, pagarás algo menos.",
     noteAssumedPower: "Sin el precio de tu potencia, se usa el regulado (el mínimo posible).",
-    fillContract: "Escribe los precios de tu contrato para compararlo con el PVPC.",
-    same: "Te sale prácticamente igual que con PVPC.",
-    pvpcCheaper: "Con PVPC pagarías unos {month} menos al mes ({year} al año).",
-    contractCheaper: "Tu contrato te sale unos {month} más barato al mes que el PVPC ({year} al año).",
+    footnote: "Estimación con la tarifa 2.0TD y los peajes, cargos e impuestos vigentes. No incluye conceptos pequeños como la financiación del bono social. Tu factura puede variar unos céntimos.",
     cnmc: "¿Quieres ver ofertas concretas? El comparador oficial de la CNMC es neutral y está al día.",
     cnmcLink: "Comparador de la CNMC",
-    footnote: "Estimación con la tarifa 2.0TD y los peajes, cargos e impuestos vigentes. No incluye conceptos pequeños como la financiación del bono social. Tu factura puede variar unos céntimos.",
   },
 
   import: {
@@ -74,16 +108,18 @@ export default {
     range: "Del {from} al {to} · {days} días",
     perMonth: "{kwh} al mes",
     trimmed: " · se usan los últimos {days} días del archivo",
-    weighted: ({ price }) => ["Con PVPC, tu luz te sale a ", price, " de media (sin impuestos)"],
+    weighted: "Con PVPC, tu luz te sale a {price} de media (sin impuestos)",
     sameAsAverage: ", igual que la media de esos días.",
     belowAverage: ", un {percent}\u00a0% menos que la media de esos días: ya gastas en buenas horas.",
     aboveAverage: ", un {percent}\u00a0% más que la media de esos días: mover consumo a horas baratas te ahorraría.",
-    profile: "Cuándo gastas (media por hora)",
-    profileAria: "Consumo medio por hora. Donde más gastas es a las {hour}:00.",
+    peak: "Cuándo gastas más",
+    peakHour: ({ time }) => `a ${theHour(time)}`,
+    seeBill: "Ver mi factura con este consumo",
+    profileAria: "Consumo medio de cada hora del día",
   },
 
   bonus: {
-    title: "Comprueba si te corresponde el bono social",
+    title: "¿Te corresponde el bono social?",
     body: "Es un descuento de hasta el {percent} en la luz para hogares con pocos ingresos, familias numerosas y pensionistas. Muchos hogares con derecho no lo piden. Lo que escribas aquí no se guarda ni sale de tu navegador.",
     adults: "Adultos en casa",
     minors: "Menores de edad",
@@ -92,7 +128,7 @@ export default {
     largeFamily: "Tenemos título de familia numerosa",
     minimumPension: "Cobramos la pensión mínima de jubilación o incapacidad",
     minimumIncome: "Cobramos el Ingreso Mínimo Vital",
-    special: "Alguien tiene discapacidad del 33 % o más, dependencia de grado II o III, o es víctima de violencia de género o de terrorismo",
+    specialCircumstances: "Alguien tiene discapacidad del 33 % o más, dependencia de grado II o III, o es víctima de violencia de género o de terrorismo",
     results: {
       severe: "Podrías tener el bono social como vulnerable severo ({percent} de descuento)",
       vulnerable: "Podrías tener el bono social ({percent} de descuento)",
@@ -115,10 +151,9 @@ export default {
   },
 
   regulated: {
-    title: "Butano y gas natural",
-    body: "Los otros precios regulados de casa, tal y como los publica el BOE.",
-    butane: "Bombona de butano (12,5 kg)",
-    butaneSince: ({ date, change }) => ["Precio máximo con impuestos desde el ", date, ": ", change, "."],
+    /** Debajo del precio: "19,32 € / la bombona de butano". */
+    butane: "la bombona de butano",
+    butaneSince: ({ date, change }) => ["De 12,5 kg y con impuestos. Es el precio máximo desde el ", date, ": ", change, "."],
     butaneNext: "Próxima revisión: {date} (cada dos meses, con un tope de subida del 5 %). Hay un techo de {cap} hasta el {until}.",
     butaneOutside: " En {region} el butano tiene su propio precio: este es el de la Península y Baleares.",
     gas: "Gas natural: tarifa regulada (TUR)",
@@ -129,8 +164,8 @@ export default {
     },
     centsKwh: "{value} cént./kWh",
     perMonth: "+ {amount}/mes",
-    sinceQuarter: " · {change} % desde el trimestre pasado",
-    typical: ({ kwh, amount }) => [`Un piso con caldera de gas (${kwh} kWh al año, TUR 1) paga unos `, amount, " al mes sin impuestos."],
+    gasChange: ({ percent, up }) => `El kWh de la TUR 1 ha ${up ? "subido" : "bajado"} un ${percent}\u00a0% desde el trimestre pasado.`,
+    typical: "Un piso con caldera de gas ({kwh} kWh al año, TUR 1) paga unos {amount} al mes sin impuestos.",
     gasNote: "Precios sin impuestos, vigentes desde el {since}. Se revisan cada trimestre; la próxima, el {next}. La TUR se contrata con una comercializadora de último recurso.",
   },
 };

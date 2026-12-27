@@ -3,7 +3,6 @@ import { theHour } from "./hour.js";
 /** Pestaña Precios. */
 export default {
   loading: "Cargando precios",
-  settings: "Ajustes",
 
   noData: {
     title: "Todavía no hay precios para este día",
@@ -50,6 +49,10 @@ export default {
     backNow: "Volver a ahora",
     backDay: "Ver el día",
     toTips: "Ver cuándo poner cada aparato",
+    toTariffTips: "Ver qué te conviene con tu tarifa",
+    and: " y ",
+    flat: "La hora apenas importa",
+    flatBody: "Entre la hora más barata y la más cara solo hay {spread}. Mover los electrodomésticos de hora apenas cambia la factura.",
   },
 
   options: {

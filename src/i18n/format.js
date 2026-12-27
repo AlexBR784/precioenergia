@@ -12,6 +12,9 @@ export const formatNumber = (value, options = {}) => new Intl.NumberFormat(local
 export const fixed = (value, decimals) =>
   formatNumber(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
+/** Lo que separa los decimales: coma, o punto en inglés. */
+export const decimalMark = () => fixed(0, 1)[1];
+
 /**
  * Euros con el símbolo donde lo pone cada idioma ("1,23 €" en castellano,
  * "€1.23" en inglés).

@@ -29,6 +29,12 @@ export const TARIFFS = {
   FIXED: "fixed",
 };
 
+/** Mercado libre: paga los precios de su contrato, no el de cada hora. */
+export const hasContract = (tariff) => tariff === TARIFFS.PERIODS || tariff === TARIFFS.FIXED;
+
+/** Lo que gasta un hogar medio, en kWh al mes: con eso se empieza hasta que cada uno pone lo suyo. */
+export const TYPICAL_MONTHLY_KWH = 250;
+
 const DEFAULTS = {
   tariff: null,
   region: null,
@@ -36,7 +42,7 @@ const DEFAULTS = {
   taxesChosen: false,
   contractedKw: 3.45,
   myPrices: { single: null, p1: null, p2: null, p3: null, powerKwDay: null },
-  monthlyKwh: 250,
+  monthlyKwh: TYPICAL_MONTHLY_KWH,
   bonus: null,
   household: "small",
   valleyShare: 0.45,

@@ -1,128 +1,115 @@
 /* eslint-disable react/prop-types */
-import { Box, ButtonBase, Typography } from "@mui/material";
-import BoltIcon from "@mui/icons-material/Bolt";
-import BoltOutlinedIcon from "@mui/icons-material/BoltOutlined";
-import TipsIcon from "@mui/icons-material/EmojiObjects";
-import TipsOutlinedIcon from "@mui/icons-material/EmojiObjectsOutlined";
-import BillIcon from "@mui/icons-material/ReceiptLong";
-import BillOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import FuelIcon from "@mui/icons-material/LocalGasStation";
-import FuelOutlinedIcon from "@mui/icons-material/LocalGasStationOutlined";
+import { Box } from "@mui/material";
 
+import SectionIcon from "../components/SectionIcon";
 import { SECTIONS, sectionHref } from "../hooks/useSection";
 import { t } from "../i18n";
 
 /*
- * Navegación entre secciones con el patrón de barra de navegación de
- * Material 3: superficie sólida, un "indicador" tonal (píldora suave en
- * `selected`, el tinte dorado de selección de la paleta) detrás de la sección
- * activa y su icono relleno. El indicador se desliza de una sección a otra.
+ * Navegación entre secciones. La activa se marca como todo lo elegido en la
+ * web (`TextTab`): el nombre en tinta y una línea dorada fina.
  *
- * Encaja con el resto de la app: mismas superficies opacas, mismos tokens y
- * sin materiales nuevos; y es el patrón que reconoce quien usa Android.
+ * Seguía la barra de Material 3, con un óvalo dorado que se deslizaba detrás del
+ * icono: al quedarse el resto sin cajas ni rellenos, era lo único con otra
+ * manera de decir "estás aquí", y en Factura se veían las dos casi juntas.
  *
- * Semántica: enlaces dentro de un <nav> con `aria-current="page"` en la
- * activa; se recorren con Tab. Lo activo se marca con tres señales a la vez
- * (fondo, icono relleno y texto en negrita), nunca solo con el color.
+ * Semántica: enlaces dentro de un <nav> con `aria-current="page"` en la activa;
+ * se recorren con Tab. Lo activo no se dice nunca solo con el color.
  */
-
-const ICONS = {
-  prices: [BoltIcon, BoltOutlinedIcon],
-  tips: [TipsIcon, TipsOutlinedIcon],
-  bill: [BillIcon, BillOutlinedIcon],
-  fuel: [FuelIcon, FuelOutlinedIcon],
-};
-const iconFor = (section, active) => ICONS[section][active ? 0 : 1];
-
-const COUNT = SECTIONS.length;
-
-/** Curva "emphasized" de Material 3: arranca rápido y se posa suave, sin rebote. */
-const SLIDE = "left 250ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms ease";
 
 /**
- * Indicador deslizante: una sola píldora que cambia de columna. Las columnas
- * son iguales, así que basta con moverla una fracción del ancho. Sin sección
- * activa (página de mantenimiento) se oculta.
+ * El nombre de una sección. Reserva su ancho en negrita: al cambiar de sección,
+ * los de al lado no se mueven.
  */
-function Indicator({ index, width, height, top }) {
+function Name({ active, children, sx }) {
   return (
     <Box
-      aria-hidden="true"
+      component="span"
+      data-text={children}
       sx={{
-        position: "absolute",
-        top,
-        height,
-        width: width ?? `calc(100% / ${COUNT})`,
-        left: width
-          ? `calc(${Math.max(index, 0)} * (100% / ${COUNT}) + (100% / ${COUNT} - ${width}px) / 2)`
-          : `calc(${Math.max(index, 0)} * (100% / ${COUNT}))`,
-        opacity: index < 0 ? 0 : 1,
-        borderRadius: 999,
-        bgcolor: "selected",
-        transition: SLIDE,
-        pointerEvents: "none",
-        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-        "@media (prefers-contrast: more)": { outline: "2px solid", outlineColor: "text.primary" },
+        display: "block",
+        maxWidth: "100%",
+        textAlign: "center",
+        whiteSpace: "nowrap",
+        fontWeight: active ? 600 : 400,
+        "&::after": {
+          content: "attr(data-text)",
+          display: "block",
+          height: 0,
+          overflow: "hidden",
+          visibility: "hidden",
+          fontWeight: 600,
+        },
+        ...sx,
       }}
-    />
+    >
+      {children}
+    </Box>
   );
 }
 
+/** El enlace a una sección; el color ya dice si es la activa. */
+function SectionLink({ id, active, sx, children }) {
+  return (
+    <Box
+      component="a"
+      href={sectionHref(id)}
+      aria-current={active ? "page" : undefined}
+      sx={{
+        color: active ? "text.primary" : "text.secondary",
+        textDecoration: "none",
+        WebkitTapHighlightColor: "transparent",
+        "&:hover": { color: "text.primary" },
+        // El anillo, por dentro: el enlace llega hasta el borde de la pantalla.
+        "&:focus-visible": { outlineOffset: -4 },
+        ...sx,
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+const list = { display: "flex", m: 0, p: 0, listStyle: "none" };
+
 /**
- * Escritorio (desde `md`): las secciones en la fila de la cabecera, junto a la
- * marca. La píldora ocupa toda la sección activa (icono y nombre).
+ * Escritorio (desde `md`): los nombres en la fila de la cabecera, junto a la
+ * marca, sin iconos. La línea de la activa va sobre el borde de la cabecera.
  */
 export function HeaderNav({ section }) {
-  const index = SECTIONS.indexOf(section);
   return (
     <Box
       component="nav"
       aria-label={t("layout.sections")}
-      sx={{ display: { xs: "none", md: "flex" }, flexGrow: 1, ml: 3 }}
+      sx={{ display: { xs: "none", md: "flex" }, alignSelf: "stretch", ml: 4 }}
     >
-      <Box
-        component="ul"
-        sx={{
-          position: "relative",
-          display: "inline-grid",
-          gridTemplateColumns: `repeat(${COUNT}, minmax(0, 1fr))`,
-          m: 0,
-          p: 0,
-          listStyle: "none",
-        }}
-      >
-        <Indicator index={index} top={0} height="100%" />
+      <Box component="ul" sx={list}>
         {SECTIONS.map((id) => {
           const active = id === section;
-          const Icon = iconFor(id, active);
           return (
-            <li key={id} style={{ position: "relative" }}>
-              <ButtonBase
-                component="a"
-                href={sectionHref(id)}
-                aria-current={active ? "page" : undefined}
-                // Sin la onda de MUI: la píldora que se desliza ya es la
-                // respuesta al toque, y las dos a la vez se pisaban.
-                disableRipple
+            <Box component="li" key={id} sx={{ display: "flex" }}>
+              <SectionLink
+                id={id}
+                active={active}
                 sx={{
-                  width: "100%",
-                  minWidth: 124,
-                  height: 40,
-                  gap: 0.75,
-                  px: 1.75,
-                  borderRadius: 999,
-                  typography: "body2",
-                  fontWeight: active ? 700 : 600,
-                  color: active ? "text.primary" : "text.secondary",
-                  transition: "color 150ms ease, background-color 150ms ease",
-                  "&:hover": { color: "text.primary", bgcolor: active ? "transparent" : "action.hover" },
-                  "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  px: 2,
+                  "&::after": {
+                    content: '""',
+                    position: "absolute",
+                    left: 16,
+                    right: 16,
+                    bottom: -1,
+                    height: 2,
+                    bgcolor: active ? "secondary.main" : "transparent",
+                  },
                 }}
               >
-                <Icon fontSize="small" sx={{ color: active ? "primary.main" : "inherit" }} aria-hidden="true" />
-                {t(`layout.tabs.${id}`)}
-              </ButtonBase>
-            </li>
+                <Name active={active}>{t(`layout.tabs.${id}`)}</Name>
+              </SectionLink>
+            </Box>
           );
         })}
       </Box>
@@ -131,13 +118,14 @@ export function HeaderNav({ section }) {
 }
 
 /**
- * Móvil y tableta (hasta `md`): barra fija abajo, a todo el ancho, al alcance
- * del pulgar. Como en Material 3, la píldora (56 × 32 px) va solo detrás del
- * icono y el nombre queda debajo, siempre visible. Respeta la barra de inicio
- * del iPhone (`safe-area-inset-bottom`).
+ * Móvil y tableta (hasta `md`): barra fija abajo, al alcance del pulgar. Los
+ * nombres van de margen a margen del contenido, con el mismo hueco entre ellos.
+ * Se toca toda la barra: cada enlace llega hasta la mitad del hueco, y los de los
+ * extremos, hasta el borde. Por eso estos crecen la mitad: solo tienen hueco a un lado.
+ *
+ * Respeta la barra de inicio del iPhone (`safe-area-inset-bottom`).
  */
 export function BottomNav({ section }) {
-  const index = SECTIONS.indexOf(section);
   return (
     <Box
       component="nav"
@@ -158,56 +146,62 @@ export function BottomNav({ section }) {
       <Box
         component="ul"
         sx={{
-          position: "relative",
-          display: "grid",
-          gridTemplateColumns: `repeat(${COUNT}, minmax(0, 1fr))`,
+          ...list,
           maxWidth: 640,
           mx: "auto",
-          my: 0,
-          p: 0,
-          listStyle: "none",
+          "& > li": { display: "flex", flex: "2 1 auto", minWidth: 0 },
+          "& > li:first-of-type, & > li:last-of-type": { flexGrow: 1 },
+          "& > li:first-of-type > a": { justifyContent: "flex-start", pl: { xs: 2, sm: 3 } },
+          "& > li:last-of-type > a": { justifyContent: "flex-end", pr: { xs: 2, sm: 3 } },
         }}
       >
-        <Indicator index={index} width={56} height={32} top={10} />
         {SECTIONS.map((id) => {
           const active = id === section;
-          const Icon = iconFor(id, active);
           return (
-            <li key={id} style={{ position: "relative", minWidth: 0 }}>
-              <ButtonBase
-                component="a"
-                href={sectionHref(id)}
-                aria-current={active ? "page" : undefined}
-                // Sin la onda de MUI: la píldora que se desliza ya es la
-                // respuesta al toque, y las dos a la vez se pisaban.
-                disableRipple
+            <li key={id}>
+              <SectionLink
+                id={id}
+                active={active}
                 sx={{
-                  width: "100%",
-                  minHeight: 68,
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  gap: 0.5,
-                  pt: "14px",
-                  pb: 1,
-                  color: active ? "text.primary" : "text.secondary",
-                  "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -4 },
+                  display: "flex",
+                  flexGrow: 1,
+                  minWidth: 0,
+                  justifyContent: "center",
                 }}
               >
-                <Icon sx={{ fontSize: 24, color: active ? "primary.main" : "inherit" }} aria-hidden="true" />
-                <Typography
+                <Box
                   component="span"
-                  noWrap
                   sx={{
-                    fontSize: "0.75rem",
-                    fontWeight: active ? 700 : 500,
-                    maxWidth: "100%",
-                    px: 0.5,
-                    color: "inherit",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 0.5,
+                    minWidth: 0,
+                    height: 62,
+                    pt: 1.25,
                   }}
                 >
-                  {t(`layout.tabs.${id}`)}
-                </Typography>
-              </ButtonBase>
+                  <SectionIcon id={id} />
+                  <Name
+                    active={active}
+                    sx={{
+                      fontSize: "0.8125rem",
+                      lineHeight: 1.2,
+                      // Con la letra del sistema muy grande no caben: se cortan, no se pisan.
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      // Sitio para la línea, que `overflow` recortaría.
+                      pb: 0.75,
+                      textDecoration: active ? "underline" : "none",
+                      textDecorationColor: (theme) => theme.palette.secondary.main,
+                      textDecorationThickness: 2,
+                      textUnderlineOffset: 5,
+                    }}
+                  >
+                    {t(`layout.tabs.${id}`)}
+                  </Name>
+                </Box>
+              </SectionLink>
             </li>
           );
         })}

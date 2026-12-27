@@ -7,6 +7,7 @@ export default {
   actions: {
     retry: "Reintentar",
     done: "Hecho",
+    close: "Cerrar",
     share: "Compartir",
     copy: "Copiar resultado",
     copied: "Copiado",
@@ -80,10 +81,5 @@ export default {
     easter: "Semana Santa",
     august: "la salida de agosto",
     christmas: "las vacaciones de Navidad",
-  },
-
-  language: {
-    button: "Idioma: {name}",
-    menu: "Cambiar idioma",
   },
 };

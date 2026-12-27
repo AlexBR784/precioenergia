@@ -1,4 +1,4 @@
-/** Cabecera, pestañas, pie y menús generales. */
+/** Cabecera, secciones, ajustes y pie. */
 export default {
   skipLink: "Saltar al contenido",
   /** Logotipo de la cabecera: la palabra que se busca, en negrita (ver design/marca). */
@@ -10,16 +10,17 @@ export default {
     bill: "Factura",
     fuel: "Carburantes",
   },
-  theme: {
-    light: "Claro",
-    dark: "Oscuro",
-    system: "Según el sistema",
-    tooltip: "Tema: {name}",
-    button: "Cambiar tema. Actual: {name}",
-  },
-  install: {
-    tooltip: "Instalar la app",
-    button: "Instalar la app en este dispositivo",
+  /** Lo que se elige una vez y vale en toda la web (la tarifa y la zona, en `supply`). */
+  settings: {
+    title: "Ajustes",
+    language: "Idioma",
+    theme: "Tema",
+    themes: {
+      light: "Claro",
+      dark: "Oscuro",
+      system: "Según el sistema",
+    },
+    install: "Instalar la app",
   },
   /** Aviso cuando no hay red: se ven los datos guardados. */
   offline: {
@@ -36,7 +37,7 @@ export default {
     data: "Datos:",
     ree: "Red Eléctrica de España — apidatos.ree.es",
     fuel: "Geoportal Gasolineras (MITECO)",
-    withTaxes: "Luz: precio PVPC con impuesto eléctrico y {tax} ({rate}). No incluye el término de potencia ni el alquiler del contador.",
+    withTaxes: "Luz: precio PVPC con impuesto eléctrico e {tax} ({rate}). No incluye el término de potencia ni el alquiler del contador.",
     withoutTaxes: "Luz: precio PVPC (tarifa regulada). No incluye IVA, impuesto eléctrico ni el término fijo de potencia.",
   },
 };

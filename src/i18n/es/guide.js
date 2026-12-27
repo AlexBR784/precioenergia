@@ -4,19 +4,15 @@ export default {
   hints: {
     supply: {
       title: "Tus precios, a tu medida",
-      body: "En «Mi suministro» eliges tu tarifa, tu zona y si ver los precios con o sin impuestos.",
+      body: "En «Ajustes» eliges tu tarifa, tu zona y si ver los precios con o sin impuestos.",
     },
     taxes: {
       title: "Ahora, con impuestos",
-      body: "Los precios ya incluyen los impuestos: es lo que pagas de verdad por cada kWh. Puedes quitarlos en «Mi suministro».",
+      body: "Los precios ya incluyen los impuestos: es lo que pagas de verdad por cada kWh. Puedes quitarlos en «Ajustes».",
     },
     calendar: {
       title: "Que no se te pase",
       body: "Añade la mejor franja a tu calendario y te avisará 10 minutos antes.",
-    },
-    import: {
-      title: "Calcula con tu consumo real",
-      body: "Sube el CSV de tu distribuidora o de Datadis. El archivo no sale de tu navegador.",
     },
     discount: {
       title: "¿Tienes descuento en alguna marca?",
@@ -24,7 +20,7 @@ export default {
     },
     install: {
       title: "Tenla a mano",
-      body: "Instala la app y abre los precios desde la pantalla de inicio, como cualquier otra.",
+      body: "En «Ajustes» puedes instalar la app y abrir los precios desde la pantalla de inicio, como cualquier otra.",
     },
   },
   whatsNew: {
@@ -37,8 +33,8 @@ export default {
         body: "Calcula tu factura de luz y compárala con tu consumo real.",
       },
       supply: {
-        title: "Mi suministro",
-        body: "Tu tarifa, tu zona y los precios con impuestos.",
+        title: "Ajustes",
+        body: "Tu tarifa, tu zona y los precios con o sin impuestos.",
       },
       languages: {
         title: "Más idiomas",
@@ -57,7 +53,6 @@ export default {
     back: "Atrás",
     next: "Siguiente",
     done: "Terminar",
-    close: "Cerrar",
     go: "Ir a {section}",
     steps: {
       prices: {
@@ -77,8 +72,8 @@ export default {
         body: "A qué gasolinera te compensa ir contando el viaje, con mapa, horarios y tu descuento.",
       },
       settings: {
-        title: "Ajustes para todo",
-        body: "«Mi suministro» adapta los precios a tu tarifa y tu zona. Arriba cambias el idioma y el tema, y puedes instalar la app.",
+        title: "Ajustes",
+        body: "Arriba, en «Ajustes», eliges tu tarifa, tu zona, el idioma y el tema. Valen para todas las secciones.",
       },
     },
   },

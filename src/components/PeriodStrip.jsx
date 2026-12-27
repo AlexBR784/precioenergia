@@ -6,9 +6,6 @@ import { PERIODS, allDayValleyReason, periodsOfDay } from "../utils/tariffPeriod
 import { STATE_COLORS } from "../theme/tokens";
 import { t } from "../i18n";
 
-/** Los mismos tres colores que la línea del precio; el nombre va siempre escrito. */
-const TONES = { P1: STATE_COLORS.dear, P2: STATE_COLORS.normal, P3: STATE_COLORS.cheap };
-
 const pad = (hour) => `${String(hour).padStart(2, "0")}:00`;
 
 /** [{ period, from, to }] con las horas seguidas del mismo tramo juntas. */
@@ -20,26 +17,37 @@ const blocksOf = (periods) =>
     return blocks;
   }, []);
 
+/** Las horas que se escriben: donde cambia el tramo, que es lo que hay que recordar. */
+const marksOf = (blocks) => {
+  const starts = blocks.map((block) => block.from);
+  // En Ceuta y Melilla el último empieza a las 23: el 24 se escribiría encima.
+  return starts[starts.length - 1] > 22 ? starts : [...starts, 24];
+};
+
 /**
  * Los tramos de la tarifa 2.0TD (valle, llano, punta) de un día, como una
  * línea de 24 horas. Sirven a todos: con PVPC explican por qué la tarde es
  * cara, y con precio por tramos son lo único que decide cuánto se paga.
+ *
+ * `caption={false}` quita el título, donde ya se ha dicho qué son.
  */
-export function PeriodStrip({ date, region, nowHour = null }) {
+export function PeriodStrip({ date, region, nowHour = null, caption = true }) {
   const day = useMemo(() => new Date(date), [date]);
   const blocks = useMemo(() => blocksOf(periodsOfDay(day, region)), [day, region]);
   const allDay = allDayValleyReason(day);
 
   return (
     <Box component="figure" sx={{ m: 0 }}>
-      <Stack direction="row" spacing={1} alignItems="baseline" justifyContent="space-between" sx={{ mb: 1.5 }}>
-        <Typography variant="body2" component="figcaption" sx={{ fontWeight: 600 }}>
-          {t("common.periodStrip.title")}
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {allDay ? t("common.periodStrip.allDay", { reason: allDay }) : t("common.periodStrip.subtitle")}
-        </Typography>
-      </Stack>
+      {caption && (
+        <Stack direction="row" spacing={1} alignItems="baseline" justifyContent="space-between" sx={{ mb: 1.5 }}>
+          <Typography variant="body2" component="figcaption" sx={{ fontWeight: 600 }}>
+            {t("common.periodStrip.title")}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {allDay ? t("common.periodStrip.allDay", { reason: allDay }) : t("common.periodStrip.subtitle")}
+          </Typography>
+        </Stack>
+      )}
 
       <Box
         role="img"
@@ -52,7 +60,7 @@ export function PeriodStrip({ date, region, nowHour = null }) {
       >
         {blocks.map((block) => (
           <Box key={block.from} aria-hidden="true" sx={{ flex: block.to - block.from, minWidth: 0, textAlign: "center" }}>
-            <Box sx={{ height: 3, borderRadius: 1, bgcolor: TONES[block.period] }} />
+            <Box sx={{ height: 3, borderRadius: 1, bgcolor: STATE_COLORS[PERIODS[block.period].state] }} />
             {/* Dos horas no dan para la palabra en móvil: se queda la inicial. */}
             <Typography variant="caption" noWrap component="div" sx={{ mt: 0.75, fontWeight: 500 }}>
               {block.to - block.from >= 3 ? (
@@ -91,13 +99,23 @@ export function PeriodStrip({ date, region, nowHour = null }) {
         )}
       </Box>
 
-      <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}>
-        {[0, 6, 12, 18, 24].map((hour) => (
-          <Typography key={hour} variant="caption" color="text.secondary" className="tabular">
-            {pad(hour)}
+      {/* Las de los extremos, pegadas al borde; las demás, centradas en su cambio. */}
+      <Box aria-hidden="true" className="tabular" sx={{ position: "relative", height: 18, mt: 0.5 }}>
+        {marksOf(blocks).map((hour) => (
+          <Typography
+            key={hour}
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              position: "absolute",
+              left: `${(hour / 24) * 100}%`,
+              transform: `translateX(${hour === 0 ? 0 : hour === 24 ? -100 : -50}%)`,
+            }}
+          >
+            {hour}
           </Typography>
         ))}
-      </Stack>
+      </Box>
     </Box>
   );
 }

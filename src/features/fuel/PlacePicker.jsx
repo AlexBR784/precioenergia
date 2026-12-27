@@ -121,7 +121,7 @@ export function PlaceDialog({ open, onClose, ...picker }) {
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="place-title">
       <DialogTitle id="place-title" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {t("fuel.place.title")}
-        <IconButton onClick={onClose} aria-label={t("fuel.details.close")} edge="end">
+        <IconButton onClick={onClose} aria-label={t("common.actions.close")} edge="end">
           <CloseIcon />
         </IconButton>
       </DialogTitle>

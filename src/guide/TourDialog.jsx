@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
-import BoltIcon from "@mui/icons-material/Bolt";
-import TipsIcon from "@mui/icons-material/EmojiObjectsOutlined";
-import BillIcon from "@mui/icons-material/ReceiptLongOutlined";
-import FuelIcon from "@mui/icons-material/LocalGasStationOutlined";
-import SettingsIcon from "@mui/icons-material/TuneOutlined";
 
 import { closeTour, useGuide } from "./guideStore";
 import { sectionHref, useSection } from "../hooks/useSection";
 import BoltMascot from "../components/BoltMascot";
+import SectionIcon from "../components/SectionIcon";
 import { t } from "../i18n";
 
 /**
@@ -18,15 +14,15 @@ import { t } from "../i18n";
  * despidiéndose al final.
  */
 const STEPS = [
-  { id: "prices", Icon: BoltIcon, section: "prices", pose: "stand" },
-  { id: "tips", Icon: TipsIcon, section: "tips", pose: "pointing" },
-  { id: "bill", Icon: BillIcon, section: "bill", pose: "search" },
-  { id: "fuel", Icon: FuelIcon, section: "fuel", pose: "cheer" },
-  { id: "settings", Icon: SettingsIcon, pose: "wave" },
+  { id: "prices", section: "prices", pose: "stand" },
+  { id: "tips", section: "tips", pose: "pointing" },
+  { id: "bill", section: "bill", pose: "search" },
+  { id: "fuel", section: "fuel", pose: "cheer" },
+  { id: "settings", pose: "wave" },
 ];
 
 /**
- * Recorrido a demanda ("Ver recorrido", en el pie y en las novedades). Nunca
+ * Recorrido a demanda ("Ver recorrido", en «Ajustes» y en las novedades). Nunca
  * se abre solo. Aquí sí es un diálogo: lo ha pedido el usuario y es una
  * lectura de varios pasos, así que tiene foco atrapado y se cierra con Esc.
  */
@@ -69,7 +65,7 @@ export function TourDialog() {
                 color: "primary.main",
               }}
             >
-              <step.Icon />
+              <SectionIcon id={step.id} />
             </Box>
             <Box>
               <Typography sx={{ fontWeight: 700 }}>{t(`guide.tour.steps.${step.id}.title`)}</Typography>
@@ -108,7 +104,7 @@ export function TourDialog() {
       </DialogContent>
       <DialogActions>
         <Button onClick={close} color="inherit" sx={{ mr: "auto" }}>
-          {t("guide.tour.close")}
+          {t("common.actions.close")}
         </Button>
         {index > 0 && <Button onClick={() => setIndex(index - 1)}>{t("guide.tour.back")}</Button>}
         <Button variant="contained" onClick={() => (last ? close() : setIndex(index + 1))}>

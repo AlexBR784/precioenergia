@@ -1,10 +1,12 @@
+/* eslint-disable react/prop-types */
 import { Box, Skeleton, Stack } from "@mui/material";
 import ProfileSkeleton from "../../components/ProfileSkeleton";
 import { headline } from "../../theme/sx";
+import { DayOutlookSkeleton } from "./DayOutlook";
 import { t } from "../../i18n";
 
 /** Los mismos bloques que el contenido real y en su orden, para que no salte. */
-export function RecommendationsSkeleton() {
+export function RecommendationsSkeleton({ isToday }) {
   return (
     <Stack spacing={{ xs: 3, md: 5 }} aria-busy="true" aria-label={t("tips.loading")}>
       {/* Cuándo poner cada aparato */}
@@ -28,15 +30,7 @@ export function RecommendationsSkeleton() {
         </Box>
       </Box>
 
-      {/* Cómo viene el día */}
-      <Stack direction="row" spacing={2} alignItems="center" sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
-        <Skeleton variant="circular" width={56} height={56} />
-        <Box sx={{ flexGrow: 1 }}>
-          <Skeleton variant="text" width={120} />
-          <Skeleton variant="text" width="45%" height={32} />
-          <Skeleton variant="text" width="65%" />
-        </Box>
-      </Stack>
+      <DayOutlookSkeleton sentences={isToday ? 2 : 1} />
     </Stack>
   );
 }

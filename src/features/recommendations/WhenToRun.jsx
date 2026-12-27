@@ -26,7 +26,7 @@ import { shareText } from "../../utils/share";
 import { hourLabel, hourOf } from "../../hooks/usePriceStats";
 import { SlotProfile } from "../../components/DayProfile";
 import TextTab from "../../components/TextTab";
-import { goldLink, headline } from "../../theme/sx";
+import { goldLink, headline, lead } from "../../theme/sx";
 import { findRanges, formatRangeLabel } from "../prices/cheapRanges";
 import { euroCost, formatEuros, formatPriceWithUnits } from "../prices/priceFormat";
 import { t } from "../../i18n";
@@ -103,10 +103,10 @@ const costFrom = (energyCost, startHour, hours, kw) => {
  * noche, `rows` sigue con las primeras horas de mañana y también cuentan; `line`
  * son las que se dibujan.
  *
- * Abre Consejos, así que `divider` solo se pide si lleva algo encima. Mientras
- * no se sepa que la tarifa es PVPC, el subtítulo dice para cuál son los números.
+ * Mientras no se sepa que la tarifa es PVPC, el subtítulo dice para cuál son los
+ * números.
  */
-export function WhenToRun({ energyCost, rows, line, units, isToday, date, divider = false, onShowTomorrow }) {
+export function WhenToRun({ energyCost, rows, line, units, isToday, date, onShowTomorrow }) {
   const { prefs } = useEnergyPrefs();
   // El aparato elegido, o `null` con "Otro" (duración y potencia a mano).
   const [applianceId, setApplianceId] = useState(initialAppliance);
@@ -249,11 +249,7 @@ export function WhenToRun({ energyCost, rows, line, units, isToday, date, divide
   };
 
   return (
-    <Box
-      component="section"
-      aria-labelledby="when-heading"
-      sx={divider ? { pt: 3, borderTop: 1, borderColor: "divider" } : undefined}
-    >
+    <Box component="section" aria-labelledby="when-heading">
       <Typography variant="h2" component="h2" id="when-heading">
         {t("tips.when.title")}
       </Typography>
@@ -357,9 +353,7 @@ export function WhenToRun({ energyCost, rows, line, units, isToday, date, divide
                     to: hourLabel(range.endHour, { end: true }),
                   })}
             </Typography>
-            <Typography sx={{ mt: 1.5, fontSize: "1.25rem", lineHeight: 1.4 }}>
-              {t("tips.when.costLine", { cost: formatEuros(cost) })}
-            </Typography>
+            <Typography sx={lead}>{t("tips.when.costLine", { cost: formatEuros(cost) })}</Typography>
             {/* La frase de la mejor hora, que es la más larga, deja siempre su
                 hueco: al mover la marca, lo de debajo no salta. */}
             <Box
@@ -414,10 +408,10 @@ export function WhenToRun({ energyCost, rows, line, units, isToday, date, divide
             )}
           </Box>
 
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1, ml: -0.5 }}>
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ ml: -0.5 }}>
             {/* Un aviso para algo que ya toca, o que ya ha pasado, no sirve. */}
             {(!isToday || range.startHour > currentHour) && (
-              <Button ref={setCalendarButton} size="small" onClick={addToCalendar} startIcon={<EventIcon />}>
+              <Button ref={setCalendarButton} size="small" onClick={addToCalendar} startIcon={<EventIcon />} sx={{ minHeight: 44 }}>
                 {t("tips.when.calendar")}
               </Button>
             )}
@@ -426,12 +420,13 @@ export function WhenToRun({ energyCost, rows, line, units, isToday, date, divide
               size="small"
               onClick={shareRange}
               startIcon={copied ? <CheckIcon /> : navigator.share ? <ShareIcon /> : <ContentCopyIcon />}
+              sx={{ minHeight: 44 }}
             >
               {copied ? t("common.actions.copied") : navigator.share ? t("common.actions.share") : t("common.actions.copy")}
             </Button>
           </Stack>
           {/* De qué consumo sale el coste. */}
-          <Typography variant="body2" color="text.secondary" className="tabular" sx={{ mt: 1 }}>
+          <Typography variant="body2" color="text.secondary" className="tabular">
             {load}, {t("tips.when.average", { price: formatPriceWithUnits(range.avgPrice, units) })}
           </Typography>
         </Box>

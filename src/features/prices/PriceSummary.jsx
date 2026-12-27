@@ -6,13 +6,14 @@ import dayjs from "dayjs";
 import { daySummary } from "./daySummary";
 import { formatPrice, formatPriceWithUnits } from "./priceFormat";
 import { PriceProfile } from "../../components/DayProfile";
+import { Headline } from "../../components/Headline";
+import { StateRow } from "../../components/StateRow";
 import { hourLabel, hourOf } from "../../hooks/usePriceStats";
-import { TARIFFS, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
+import { TARIFFS, hasContract, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { useNow } from "../../hooks/useNow";
 import { sectionHref } from "../../hooks/useSection";
 import { PERIODS, allDayValleyReason, currentPeriod, isAllDayValley } from "../../utils/tariffPeriods";
-import { STATE_COLORS } from "../../theme/tokens";
-import { goldLink, headline } from "../../theme/sx";
+import { goldLink, lead } from "../../theme/sx";
 import { t } from "../../i18n";
 
 /** En euskera e inglés la frase del tramo empieza por su nombre, en minúscula. */
@@ -51,7 +52,7 @@ const compareText = (value, reference, versusNow) => {
 
 /** "3–6 y 12–17 h", o "mañana, 1–6 h" cuando ya son de mañana. */
 const hoursText = (stretches) => {
-  const and = t("tips.insights.and");
+  const and = t("prices.summary.and");
   const list = (items, key) =>
     items.length ? t(key, { range: items.map(({ from, to }) => `${from % 24}–${to % 24 || 24}`).join(and) }) : null;
   return [
@@ -66,34 +67,6 @@ const averageOf = (rows) => rows.reduce((sum, row) => sum + row.value, 0) / rows
 
 /** Algo más pequeño en una pantalla de 320 px, para no pasar a otra línea y mover lo de debajo. */
 const FITS = "clamp(0.875rem, 4.3vw, 1rem)";
-
-/** Una fila de lo que hay que recordar, con el color que lleva en la línea. */
-function Row({ state, label, children }) {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "space-between",
-        gap: 2,
-        py: 1.5,
-        borderTop: 1,
-        borderColor: "divider",
-      }}
-    >
-      <Typography component="dt" sx={{ display: "flex", alignItems: "center", gap: 1.25, fontWeight: 500, flexShrink: 0 }}>
-        <Box
-          component="span"
-          aria-hidden="true"
-          sx={{ width: 14, height: 3, borderRadius: 1, bgcolor: STATE_COLORS[state] }}
-        />
-        {label}
-      </Typography>
-      <Typography component="dd" className="tabular" sx={{ m: 0, textAlign: "right" }}>
-        {children}
-      </Typography>
-    </Box>
-  );
-}
 
 /**
  * La portada de Precios: una frase que contesta ("Luz barata hasta las 16:00"),
@@ -181,10 +154,7 @@ export function PriceSummary({ stats, units, date }) {
       }}
     >
       <Box sx={{ gridArea: "answer", minWidth: 0 }}>
-        <Typography component="h2" className="tabular" sx={headline}>
-          <Box component="span" sx={{ display: "block", color: STATE_COLORS[row ? row.state : main.state] }}>
-            {state}{" "}
-          </Box>
+        <Headline state={row ? row.state : main.state} title={state}>
           <Box
             component="span"
             sx={{
@@ -206,8 +176,8 @@ export function PriceSummary({ stats, units, date }) {
               </Link>
             )}
           </Box>
-        </Typography>
-        <Typography className="tabular" sx={{ mt: 1.5, fontSize: "1.25rem", lineHeight: 1.4 }}>
+        </Headline>
+        <Typography className="tabular" sx={lead}>
           {price}{" "}
           <Typography component="span" color="text.secondary" sx={{ fontSize: FITS }}>
             {note}
@@ -237,31 +207,31 @@ export function PriceSummary({ stats, units, date }) {
       <Box sx={{ gridArea: "hours", minWidth: 0, mt: { xs: 2, md: 0 } }}>
         {isFlat && (
           <Box sx={{ py: 1.5, borderTop: 1, borderColor: "divider" }}>
-            <Typography sx={{ fontWeight: 500 }}>{t("tips.insights.flatTitle")}</Typography>
+            <Typography sx={{ fontWeight: 500 }}>{t("prices.summary.flat")}</Typography>
             <Typography color="text.secondary" className="tabular" sx={{ mt: 0.5, textWrap: "pretty" }}>
-              {t("tips.insights.flatBody", { spread: formatPriceWithUnits(stats.max.value - stats.min.value, units) })}
+              {t("prices.summary.flatBody", { spread: formatPriceWithUnits(stats.max.value - stats.min.value, units) })}
             </Typography>
           </Box>
         )}
         {(windows.length > 0 || best) && (
           <Box component="dl" sx={{ m: 0 }}>
             {windows.map(({ state: kind, label, stretches }) => (
-              <Row key={kind} state={kind} label={label}>
+              <StateRow key={kind} state={kind} label={label}>
                 {hoursText(stretches)}
-              </Row>
+              </StateRow>
             ))}
             {best && (
-              <Row state={best.state} label={t("prices.summary.best")}>
+              <StateRow state={best.state} label={t("prices.summary.best")}>
                 {best.slot === nowSlot
                   ? t("prices.summary.bestIsNow")
                   : hoursText([{ from: bestHour, to: bestHour + 1 }])}
-              </Row>
+              </StateRow>
             )}
           </Box>
         )}
         <Box sx={{ py: 1.5, borderTop: 1, borderColor: "divider" }}>
           <Link href={sectionHref("tips")} sx={goldLink}>
-            {t("prices.summary.toTips")}
+            {t(hasContract(prefs.tariff) ? "prices.summary.toTariffTips" : "prices.summary.toTips")}
           </Link>
         </Box>
       </Box>

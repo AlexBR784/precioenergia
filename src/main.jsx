@@ -4,6 +4,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 
 import App from "./App.jsx";
+import SettingsDialog from "./features/settings/SettingsDialog.jsx";
 import ColorModeProvider from "./theme/ColorModeProvider.jsx";
 import "./theme/fonts.css";
 import "./index.css";
@@ -33,6 +34,7 @@ loadLanguage(detectLanguage()).then(() => {
             <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={LANGUAGES[language].dayjs}>
               {/* key: al cambiar de idioma se vuelve a montar todo con los textos nuevos. */}
               <App key={language} />
+              <SettingsDialog />
             </LocalizationProvider>
           )}
         </LanguageProvider>

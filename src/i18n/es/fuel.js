@@ -146,7 +146,6 @@ export default {
     others: "Otros precios",
     save: "Guardar como habitual",
     saved: "Quitar de tus habituales",
-    close: "Cerrar",
   },
 
   map: {

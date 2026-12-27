@@ -282,6 +282,26 @@ export function PriceProfile({ boxRef, rows, now, selected, onSelect, onPreview,
   );
 }
 
+/**
+ * La misma línea con lo que se gasta a cada hora del día (`profile`, 24 valores).
+ * Solo se mira: sin colores, que aquí no hay barato ni caro, y sin nada que tocar.
+ */
+export function UsageProfile({ profile, label }) {
+  const box = useRef(null);
+  const { width, height } = useElementSize(box);
+  const rows = profile.map((value, hour) => ({ datetime: `${String(hour).padStart(2, "0")}:00`, value, state: "normal" }));
+
+  return (
+    <Box ref={box} role="img" aria-label={label} sx={{ height: 160, "& svg": frame["& svg"] }}>
+      {width > 0 && (
+        <Drawing rows={rows} now={null} width={width} height={height}>
+          {() => null}
+        </Drawing>
+      )}
+    </Box>
+  );
+}
+
 /** El tirador de la marca: una pastilla dorada con una flecha a cada lado. */
 function Grip({ x, y }) {
   const { palette } = useTheme();

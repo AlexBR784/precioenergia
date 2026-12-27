@@ -16,16 +16,15 @@ import { t } from "../i18n";
  * sección, App le pasa el foco para que un lector de pantalla anuncie dónde se
  * está ("Factura, principal") y el teclado siga desde el contenido nuevo.
  */
-export function AppShell({ section, sectionLabel, children }) {
+export function AppShell({ section, sectionLabel, pricesShown, children }) {
   return (
     <Box
       sx={{
         minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
-        // Hueco para la barra inferior fija (68 px + borde) y la barra de
-        // inicio del iPhone.
-        pb: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 0 },
+        // Hueco para la barra de secciones (62 px y su borde) y la de inicio del iPhone.
+        pb: { xs: "calc(64px + env(safe-area-inset-bottom))", md: 0 },
       }}
     >
       <Box
@@ -37,7 +36,7 @@ export function AppShell({ section, sectionLabel, children }) {
         {t("layout.skipLink")}
       </Box>
 
-      <AppHeader section={section} />
+      <AppHeader section={section} pricesShown={pricesShown} />
 
       <Container
         component="main"
@@ -51,7 +50,7 @@ export function AppShell({ section, sectionLabel, children }) {
         <SectionErrorBoundary resetKey={section}>{children}</SectionErrorBoundary>
       </Container>
 
-      <AppFooter />
+      <AppFooter section={section} />
       <BottomNav section={section} />
       <TourDialog />
     </Box>

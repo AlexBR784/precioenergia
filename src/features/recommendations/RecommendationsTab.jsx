@@ -1,29 +1,27 @@
 /* eslint-disable react/prop-types */
-import { useMemo } from "react";
 import dayjs from "dayjs";
-import { Box, Stack } from "@mui/material";
+import { Stack } from "@mui/material";
 
+import DaySelector from "../../components/DaySelector";
 import { EmptyState, ErrorState } from "../../components/StateViews";
 import { usePriceStats } from "../../hooks/usePriceStats";
 import { useNow } from "../../hooks/useNow";
 import { useTomorrowForecast } from "../../hooks/useTomorrowForecast";
-import { TARIFFS, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
-import { buildInsights } from "./dayInsights";
-import PriceFiltersBar from "../prices/PriceFiltersBar";
-import DayPlan from "./DayPlan";
+import { TARIFFS, hasContract, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
+import { focusContent, startPage } from "../../utils/page";
+import { dayVerdict } from "./dayVerdict";
+import DayOutlook from "./DayOutlook";
 import RecommendationsSkeleton from "./RecommendationsSkeleton";
-import TomorrowPreview, { TomorrowNote } from "./TomorrowPreview";
-import TariffAdvice from "./TariffAdvice";
+import TomorrowPreview from "./TomorrowPreview";
+import { FixedAdvice, PeriodsAdvice, TariffQuestion } from "./TariffAdvice";
 import WhenToRun from "./WhenToRun";
 import { t } from "../../i18n";
 
 /**
- * Lectura del día: qué hacer y qué evitar según los precios publicados.
- *
- * La pestaña de precios enseña los datos; esta los traduce. Toda la lógica vive
- * en `dayInsights.js`, que es puro; aquí solo se orquesta y se pinta.
+ * Con PVPC, o sin saber la tarifa: cuándo poner cada aparato y, en una frase cada
+ * uno, cómo viene el día y cómo pinta mañana.
  */
-export function RecommendationsTab({
+function HourlyAdvice({
   energyCost,
   tomorrow,
   loading,
@@ -36,113 +34,45 @@ export function RecommendationsTab({
   baseline,
   sampleDays,
   baselineLoading,
-  onOpenBill,
+  onAnswerTariff,
 }) {
-  // El reloj entra por estado, no se lee dentro de la lógica: con la pestaña
-  // abierta un rato, "ahora mismo estás en una hora cara" dejaría de ser cierto.
-  const now = useNow();
-  // Con tramos o precio fijo, lo primero es lo que decide su factura. Sin saber
-  // la tarifa se pregunta después de los aparatos: la pregunta ocupaba la
-  // pantalla entera del móvil y tapaba lo que se viene a buscar.
-  const { prefs, priceFactor } = useEnergyPrefs();
-  const otherTariff = prefs.tariff === TARIFFS.PERIODS || prefs.tariff === TARIFFS.FIXED;
-
   const stats = usePriceStats(energyCost, date, tomorrow);
-  const isFuture = useMemo(() => dayjs(date).isAfter(dayjs(), "day"), [date]);
-  const isTomorrow = useMemo(() => dayjs(date).isSame(dayjs().add(1, "day"), "day"), [date]);
-
-  // El avance de mañana solo se apunta mirando hoy.
-  const { forecast } = useTomorrowForecast(stats.isToday);
-
-  const { verdict, insights } = useMemo(
-    () =>
-      buildInsights({
-        energyCost,
-        stats,
-        baseline,
-        sampleDays,
-        units,
-        priceFactor,
-        isFuture,
-        now,
-      }),
-    [
-      energyCost,
-      stats,
-      baseline,
-      sampleDays,
-      units,
-      priceFactor,
-      isFuture,
-      now,
-    ]
-  );
-
-  // Resumen para compartir: veredicto y franjas, en una línea por idea.
-  const share = useMemo(() => {
-    if (!verdict) return null;
-    const moments = insights
-      .filter((insight) => insight.kind === "moment")
-      .map((insight) => `${insight.label}: ${insight.when}`);
-    const title = `${verdict.title.charAt(0).toLowerCase()}${verdict.title.slice(1)}`;
-    const first = t("tips.plan.shareFirstLine", { date: dayjs(date).format(t("tips.plan.shareDate")), verdict: title });
-    return [first, ...moments].join("\n");
-  }, [verdict, insights, date]);
-
-  // El mismo selector de día que en la pestaña de precios: el día es común a
-  // las dos, así que cambiarlo aquí o allí da igual.
-  const dateControl = <PriceFiltersBar label={t("tips.settings")} date={date} onDateChange={onDateChange} />;
+  const { isToday } = stats;
+  // Mañana solo se apunta mirando hoy.
+  const { forecast } = useTomorrowForecast(isToday);
 
   if (noData) {
-    const empty = (
-      <EmptyState
-        pose="sleep"
-        title={t("tips.noData.title")}
-        description={t("tips.noData.body")}
-      />
-    );
-    return (
-      <Stack spacing={3}>
-        {dateControl}
-        {/* Mañana sin PVPC: el avance con el mercado mayorista, si ya lo hay. */}
-        {isTomorrow ? <TomorrowPreview fallback={empty} /> : empty}
-      </Stack>
-    );
+    const empty = <EmptyState pose="sleep" title={t("tips.noData.title")} description={t("tips.noData.body")} />;
+    // Mañana sin PVPC: el avance con el mercado mayorista, si ya lo hay.
+    const isTomorrow = dayjs(date).isSame(dayjs().add(1, "day"), "day");
+    return isTomorrow ? <TomorrowPreview fallback={empty} /> : empty;
   }
 
   if (timeoutFlag) {
     return (
-      <Stack spacing={3}>
-        {dateControl}
-        <ErrorState
-          title={t("tips.error.title")}
-          description={t("tips.error.body")}
-          onRetry={() => fetchEnergyCost(date)}
-        />
-      </Stack>
+      <ErrorState
+        title={t("tips.error.title")}
+        description={t("tips.error.body")}
+        onRetry={() => fetchEnergyCost(date)}
+      />
     );
   }
 
-  if (loading) {
-    return (
-      <Stack spacing={{ xs: 3, md: 5 }}>
-        {dateControl}
-        <RecommendationsSkeleton />
-      </Stack>
-    );
-  }
+  if (loading) return <RecommendationsSkeleton isToday={isToday} />;
 
-  const showTomorrow = () => onDateChange(dayjs().add(1, "day"));
-  const tariffAdvice = <TariffAdvice date={date} isToday={stats.isToday} now={now} onOpenBill={onOpenBill} />;
+  const showTomorrow = () => {
+    onDateChange(dayjs().add(1, "day"));
+    startPage();
+  };
+  const verdict = dayVerdict({
+    average: stats.average,
+    baseline,
+    days: sampleDays,
+    when: isToday ? "today" : dayjs(date).isAfter(dayjs(), "day") ? "future" : "past",
+  });
 
   return (
-    <Stack spacing={{ xs: 3, md: 5 }}>
-      {dateControl}
-
-      {/* Sin PVPC los consejos por horas no ahorran: primero, lo que sí. */}
-      {otherTariff && tariffAdvice}
-
-      {/* La respuesta concreta ("la lavadora, a las 15:00"), lo primero. */}
+    <>
       <WhenToRun
         // Otro día es otra respuesta: la hora elegida a mano no se arrastra.
         key={dayjs(date).format("YYYY-MM-DD")}
@@ -150,33 +80,60 @@ export function RecommendationsTab({
         rows={stats.horizon}
         line={stats.line}
         units={units}
-        isToday={stats.isToday}
+        isToday={isToday}
         date={date}
-        divider={otherTariff}
         onShowTomorrow={showTomorrow}
       />
+      <DayOutlook
+        verdict={baselineLoading ? undefined : verdict}
+        forecast={!isToday || forecast?.available === false ? null : (forecast ?? undefined)}
+        onShowTomorrow={showTomorrow}
+      />
+      {/* La pregunta, al final: ocupa una pantalla del móvil y tapaba lo que se viene a buscar. */}
+      {onAnswerTariff && <TariffQuestion onAnswer={onAnswerTariff} />}
+    </>
+  );
+}
 
-      {!otherTariff && tariffAdvice}
+/**
+ * Consejos: qué hacer con la luz de hoy, según lo que decide cada factura. Con
+ * PVPC es la hora; con tramos, si es valle, llano o punta; con precio fijo la
+ * hora da igual. Solo sale lo de la tarifa de cada uno: los consejos por horas
+ * a quien paga por tramos le contradecían los suyos.
+ */
+export function RecommendationsTab({ date, onDateChange, ...prices }) {
+  // El reloj entra por estado: con la pestaña abierta un rato, "ahora es valle"
+  // dejaría de ser cierto.
+  const now = useNow();
+  const { prefs, region, updatePrefs } = useEnergyPrefs();
+  const { tariff } = prefs;
 
-      <Box sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
-        <DayPlan
-          insights={insights}
-          whenLabel={stats.isToday ? "today" : isFuture ? "future" : "past"}
-          verdict={verdict}
-          loadingBaseline={baselineLoading}
-          share={share}
-          aside={
-            // Mañana como apunte, no como otro veredicto: aparece cuando REE ya
-            // ha publicado el mercado de mañana (hacia mediodía).
-            stats.isToday && forecast?.available ? (
-              <TomorrowNote
-                forecast={forecast}
-                onShowTomorrow={showTomorrow}
-              />
-            ) : null
-          }
+  const answerTariff = (answer) => {
+    updatePrefs({ tariff: answer });
+    // Con PVPC la página es la misma, sin la pregunta; con las otras, otra.
+    if (answer === TARIFFS.PVPC) focusContent();
+    else startPage();
+  };
+
+  return (
+    <Stack spacing={{ xs: 3, md: 5 }}>
+      {tariff === TARIFFS.FIXED ? (
+        <FixedAdvice />
+      ) : (
+        // El mismo selector de día que en Precios: cambiarlo aquí o allí da igual.
+        <DaySelector value={date} onChange={onDateChange} />
+      )}
+      {tariff === TARIFFS.PERIODS && (
+        <PeriodsAdvice date={date} isToday={dayjs(date).isSame(now, "day")} now={now} region={region} />
+      )}
+      {!hasContract(tariff) && (
+        <HourlyAdvice
+          {...prices}
+          date={date}
+          onDateChange={onDateChange}
+          onAnswerTariff={tariff == null ? answerTariff : null}
         />
-      </Box>
+      )}
     </Stack>
   );
 }

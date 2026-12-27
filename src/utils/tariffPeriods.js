@@ -10,9 +10,11 @@ import { t } from "../i18n";
  * 8:00 de Canarias. Ceuta y Melilla tienen los tramos una hora más tarde.
  */
 
-// Nombre y pista en el idioma activo (getters: se leen al pintar).
-const period = (id) => ({
+// Nombre y pista en el idioma activo (getters: se leen al pintar). `state` es
+// el color que lleva, el mismo que el de una hora barata, normal o cara.
+const period = (id, state) => ({
   id,
+  state,
   get label() {
     return t(`common.periods.${id}`);
   },
@@ -21,7 +23,7 @@ const period = (id) => ({
   },
 });
 
-export const PERIODS = { P1: period("P1"), P2: period("P2"), P3: period("P3") };
+export const PERIODS = { P1: period("P1", "dear"), P2: period("P2", "normal"), P3: period("P3", "cheap") };
 
 // [hora de inicio, tramo]: cada tramo dura hasta el inicio del siguiente.
 const WEEKDAY = [
@@ -89,18 +91,6 @@ export const currentPeriod = (now, region) => {
     if (next !== period) return { period, until: new Date(probe), next };
   }
   return { period, until: null, next: null };
-};
-
-/** Cuándo empieza el próximo valle (o null si ya se está en valle). */
-export const nextValley = (now, region) => {
-  if (periodAt(now, region) === "P3") return null;
-  const probe = new Date(now);
-  probe.setMinutes(0, 0, 0);
-  for (let step = 0; step < 48; step += 1) {
-    probe.setHours(probe.getHours() + 1);
-    if (periodAt(probe, region) === "P3") return new Date(probe);
-  }
-  return null;
 };
 
 /** Por qué el día es valle entero, para decirlo con palabras. */
