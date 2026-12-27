@@ -1,8 +1,12 @@
 /* eslint-disable react/prop-types */
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 
+import { PriceLine } from "../../components/DayProfile";
+import { makeScale } from "../../components/profileGeometry";
+import { useElementSize } from "../../hooks/useElementSize";
+import { getPriceTier, stateOfTier } from "../../theme/tokens";
 import { useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { averageOf, fetchPvpcRange } from "../../hooks/usePvpcRange";
 import { formatPriceWithUnits } from "./priceFormat";
@@ -11,7 +15,9 @@ import { capitalize } from "../../i18n/format";
 
 // dayjs ya está en el idioma activo (lo fija `loadLanguage`).
 const monthName = (date) => dayjs(date).format("MMMM");
-const monthYear = (date) => dayjs(date).format("MMMM YYYY");
+/** "Noviembre"; el año, solo si no es este. */
+const monthLabel = (date) => capitalize(dayjs(date).format(dayjs(date).isSame(dayjs(), "year") ? "MMMM" : "MMMM YYYY"));
+const shortDay = (date) => dayjs(date).format("D MMM").replace(".", "");
 
 /** Media de cada día ([{ date, average }]) a partir de las horas. */
 const dailyAverages = (rows) => {
@@ -22,20 +28,61 @@ const dailyAverages = (rows) => {
     .map(([date, values]) => ({ date, average: values.reduce((sum, v) => sum + v, 0) / values.length }));
 };
 
-function Figure({ label, value, context, strong }) {
+/** Un mes y su media, como las filas de la portada. */
+function Row({ label, value }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography variant="subtitle2" color="text.secondary" sx={{ textTransform: "none", letterSpacing: 0, fontSize: "0.8125rem" }}>
-        {label}
-      </Typography>
-      <Typography className="tabular" sx={{ fontSize: strong ? "1.5rem" : "1.25rem", fontWeight: 700, lineHeight: 1.25 }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        columnGap: 2,
+        py: 1.5,
+        borderTop: 1,
+        borderColor: "divider",
+      }}
+    >
+      <Typography component="dt">{label}</Typography>
+      <Typography component="dd" className="tabular" sx={{ m: 0, ml: "auto", fontWeight: 500 }}>
         {value}
       </Typography>
-      {context && (
-        <Typography variant="caption" color="text.secondary">
-          {context}
-        </Typography>
-      )}
+    </Box>
+  );
+}
+
+const LINE_HEIGHT = 96;
+
+/** La media de cada día, con la misma línea que las horas de arriba. */
+function MonthLine({ days, label }) {
+  const box = useRef(null);
+  const { width } = useElementSize(box);
+  const rows = useMemo(() => {
+    const averages = days.map((day) => day.average);
+    const min = Math.min(...averages);
+    const max = Math.max(...averages);
+    return averages.map((value) => ({ value, state: stateOfTier(getPriceTier(value, min, max)) }));
+  }, [days]);
+
+  return (
+    <Box role="img" aria-label={label}>
+      <Box ref={box} sx={{ height: LINE_HEIGHT, "& svg": { display: "block", overflow: "visible" } }}>
+        {width > 0 && (
+          <svg width={width} height={LINE_HEIGHT} aria-hidden="true">
+            <PriceLine
+              rows={rows}
+              scale={makeScale(rows, { width, height: LINE_HEIGHT, top: 4 })}
+              height={LINE_HEIGHT}
+            />
+          </svg>
+        )}
+      </Box>
+      <Box
+        className="tabular"
+        sx={{ display: "flex", justifyContent: "space-between", color: "text.secondary", fontSize: "0.8125rem" }}
+      >
+        <span>{shortDay(days[0].date)}</span>
+        <span>{shortDay(days[days.length - 1].date)}</span>
+      </Box>
     </Box>
   );
 }
@@ -83,14 +130,14 @@ export function MonthlyHistory({ units }) {
   const vsPrevious = data && change(data.current.average, data.previous.average);
   const vsYear = data && change(data.current.average, data.lastYear.average);
   const days = data?.current.days ?? [];
-  const max = Math.max(...days.map((day) => day.average), 1);
+  const price = (average) => (average != null ? formatPriceWithUnits(average * factor, units) : "—");
 
   return (
     <Box component="section" aria-labelledby="month-heading" sx={{ pt: 3, borderTop: 1, borderColor: "divider" }}>
       <Typography variant="h2" component="h2" id="month-heading">
         {t("prices.month.title")}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+      <Typography color="text.secondary" sx={{ mt: 0.25, maxWidth: "65ch", textWrap: "pretty" }}>
         {t("prices.month.body")}
       </Typography>
 
@@ -113,76 +160,57 @@ export function MonthlyHistory({ units }) {
 
       {data && (
         <>
-          {vsPrevious != null && (
-            <Typography variant="h3" component="p" sx={{ mt: 2 }}>
-              {capitalize(
-                Math.abs(vsPrevious) < 3
-                  ? t("prices.month.similar", { current: monthName(data.current.date), previous: monthName(data.previous.date) })
-                  : t("prices.month.change", {
-                      current: monthName(data.current.date),
-                      previous: monthName(data.previous.date),
-                      percent: Math.round(Math.abs(vsPrevious)),
-                      cheaper: vsPrevious < 0,
-                    })
-              )}
-            </Typography>
-          )}
           <Box
             sx={{
+              mt: 3,
               display: "grid",
-              gap: 2,
-              mt: 2,
-              p: 2,
-              borderRadius: 2,
-              bgcolor: "surfaceMuted",
-              gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
+              columnGap: 9,
+              rowGap: 2,
+              alignItems: "start",
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) minmax(0, 400px)" },
             }}
           >
-            <Figure
-              strong
-              label={t("prices.month.throughDay", { month: capitalize(monthYear(data.current.date)), day: data.throughDay })}
-              value={formatPriceWithUnits(data.current.average * factor, units)}
-            />
-            <Figure label={capitalize(monthYear(data.previous.date))} value={formatPriceWithUnits(data.previous.average * factor, units)} />
-            <Figure
-              label={capitalize(monthYear(data.lastYear.date))}
-              value={data.lastYear.average != null ? formatPriceWithUnits(data.lastYear.average * factor, units) : "—"}
-              context={
-                vsYear != null
-                  ? t("prices.month.vsYear", { percent: Math.round(Math.abs(vsYear)), cheaper: vsYear < 0 })
-                  : null
-              }
-            />
+            <Box>
+              {vsPrevious != null && (
+                <Typography sx={{ fontSize: "1.5rem", fontWeight: 500, lineHeight: 1.25, letterSpacing: "-0.01em", textWrap: "balance" }}>
+                  {capitalize(
+                    Math.abs(vsPrevious) < 3
+                      ? t("prices.month.similar", { current: monthName(data.current.date), previous: monthName(data.previous.date) })
+                      : t("prices.month.change", {
+                          current: monthName(data.current.date),
+                          previous: monthName(data.previous.date),
+                          percent: Math.round(Math.abs(vsPrevious)),
+                          cheaper: vsPrevious < 0,
+                        })
+                  )}
+                </Typography>
+              )}
+              {vsYear != null && (
+                <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+                  {t("prices.month.vsYear", { percent: Math.round(Math.abs(vsYear)), cheaper: vsYear < 0 })}
+                </Typography>
+              )}
+            </Box>
+            <Box component="dl" sx={{ m: 0 }}>
+              <Row
+                label={t("prices.month.throughDay", { month: monthLabel(data.current.date), day: data.throughDay })}
+                value={price(data.current.average)}
+              />
+              <Row label={monthLabel(data.previous.date)} value={price(data.previous.average)} />
+              <Row label={monthLabel(data.lastYear.date)} value={price(data.lastYear.average)} />
+            </Box>
           </Box>
 
           {days.length > 1 && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 0.75 }}>
-                {t("prices.month.daily")}
-              </Typography>
-              <Box
-                role="img"
-                aria-label={t("prices.month.dailyAria", { days: days.length, month: monthName(data.current.date) })}
-                sx={{ display: "flex", alignItems: "flex-end", gap: "3px", height: 56 }}
-              >
-                {days.map((day) => (
-                  <Box
-                    key={day.date}
-                    title={`${dayjs(day.date).format("D MMM")}: ${formatPriceWithUnits(day.average * factor, units)}`}
-                    sx={{
-                      flex: 1,
-                      maxWidth: 18,
-                      height: `${Math.max(6, (day.average / max) * 100)}%`,
-                      borderRadius: "3px 3px 0 0",
-                      bgcolor: day.average <= data.current.average ? "price.cheapest" : "price.high",
-                      opacity: 0.8,
-                    }}
-                  />
-                ))}
-              </Box>
-              <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.75 }}>
+            <Box sx={{ mt: 3 }}>
+              <Typography sx={{ fontWeight: 600 }}>{t("prices.month.daily")}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 {t("prices.month.dailyLegend")}
               </Typography>
+              <MonthLine
+                days={days}
+                label={t("prices.month.dailyAria", { days: days.length, month: monthName(data.current.date) })}
+              />
             </Box>
           )}
         </>

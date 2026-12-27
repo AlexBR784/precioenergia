@@ -176,7 +176,6 @@ function App() {
             onDateChange={handleDateChange}
             units={units}
             onUnitsChange={setUnits}
-            onNavigateToTips={() => navigate("tips")}
           />
         )}
 

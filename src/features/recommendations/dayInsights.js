@@ -31,16 +31,6 @@ import { fixed } from "../../i18n/format";
 /** Ventana de referencia para "la mejor franja del día". */
 const VALLEY_HOURS = 3;
 
-/**
- * Por debajo de esta variación relativa ((max - min) / media), elegir la hora
- * deja de importar.
- *
- * Calibrado sobre 123 días reales de PVPC: la mediana ronda 0,8 en invierno y
- * 1,5 en verano, y el día más plano encontrado (27-dic-2025) da 0,353. Con el
- * 0,15 que parecía razonable a ojo, esta regla no habría saltado nunca.
- */
-const FLAT_THRESHOLD = 0.4;
-
 /** Por debajo de esta relación pico/valle no hay nada que "evitar". */
 const AVOID_RATIO = 1.5;
 
@@ -380,7 +370,7 @@ export const buildInsights = ({
     when: stats.isToday ? "today" : isFuture ? "future" : "past",
     currentHour,
     spread,
-    isFlat: stats.average > 0 && spread / stats.average < FLAT_THRESHOLD,
+    isFlat: stats.isFlat,
     valley: findRanges(energyCost, { hours: VALLEY_HOURS, topN: 1 }),
   };
 

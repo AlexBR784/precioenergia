@@ -1,20 +1,11 @@
 /* eslint-disable react/prop-types */
-import { useRef, useState } from "react";
-import {
-  Box,
-  ButtonBase,
-  IconButton,
-  Popover,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from "@mui/material";
+import { useState } from "react";
+import { Box, Popover, Stack } from "@mui/material";
 import { DateCalendar } from "@mui/x-date-pickers/DateCalendar";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CalendarIcon from "@mui/icons-material/CalendarMonthOutlined";
 import dayjs from "dayjs";
+
+import TextTab from "./TextTab";
 import { useNow } from "../hooks/useNow";
 import { t } from "../i18n";
 import { capitalize } from "../i18n/format";
@@ -39,19 +30,17 @@ const relativeName = (day, now) => {
 /**
  * Selector del día de los precios, compartido por Precios y Consejos.
  *
- * Casi siempre se mira hoy o mañana, así que esos dos van a un toque; las
- * flechas pasan de día en día y el calendario queda para cualquier otra fecha.
- * Sustituye al campo de fecha "DD/MM/AAAA", que obligaba a abrir un calendario
- * para lo más habitual y tenía la etiqueta incrustada, desalineada del resto
- * de controles.
+ * Casi siempre se mira hoy o mañana, así que esos dos van a un toque, y la fecha
+ * que se está viendo abre el calendario para cualquier otra. Tenía además dos
+ * flechas para pasar de día en día y todo dentro de cajas: en el móvil ocupaba
+ * dos filas antes del precio.
  *
  * El límite es mañana: no hay precios publicados más allá. "Mañana" avisa de
  * cuándo se publica si todavía no son las 20:15.
  */
 export function DaySelector({ value, onChange }) {
-  const anchorRef = useRef(null);
   const now = useNow();
-  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState(null);
 
   // dayjs usa el idioma activo (lo fija `loadLanguage`).
   const day = dayjs(value);
@@ -59,90 +48,47 @@ export function DaySelector({ value, onChange }) {
   const tomorrow = today.add(1, "day");
   const isToday = day.isSame(today, "day");
   const isTomorrow = day.isSame(tomorrow, "day");
-  const canGoNext = day.isBefore(tomorrow, "day");
-  const published = tomorrowPublished(dayjs(now));
 
   const go = (next) => onChange(next.startOf("day"));
 
-  const quick = isToday ? "today" : isTomorrow ? "tomorrow" : null;
-
   return (
-    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-      <Stack
-        direction="row"
-        alignItems="center"
-        sx={{ border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}
+    <Stack
+      direction="row"
+      alignItems="center"
+      flexWrap="wrap"
+      role="group"
+      aria-label={t("common.days.group")}
+      sx={{ columnGap: { xs: 2, sm: 2.5 }, minWidth: 0 }}
+    >
+      <TextTab selected={isToday} onClick={() => go(today)}>
+        {t("common.days.today")}
+      </TextTab>
+      {/* Si aún no hay precios se puede elegir igual: la pestaña lo explica. */}
+      <TextTab
+        selected={isTomorrow}
+        title={tomorrowPublished(dayjs(now)) ? undefined : t("common.days.tomorrowNotYet")}
+        onClick={() => go(tomorrow)}
       >
-        <IconButton size="small" aria-label={t("common.days.previous")} onClick={() => go(day.subtract(1, "day"))} sx={{ borderRadius: 2 }}>
-          <ChevronLeftIcon fontSize="small" />
-        </IconButton>
-
-        <ButtonBase
-          ref={anchorRef}
-          onClick={() => setOpen(true)}
-          aria-label={t("common.days.pick", { name: relativeName(day, now), date: day.format("LL") })}
-          aria-haspopup="dialog"
-          sx={{
-            px: 1.25,
-            py: 0.5,
-            minHeight: 40,
-            minWidth: { xs: 128, sm: 156 },
-            borderRadius: 1.5,
-            gap: 1,
-            justifyContent: "center",
-            "&:hover": { bgcolor: "action.hover" },
-          }}
-        >
-          <CalendarIcon fontSize="small" sx={{ color: "text.secondary" }} aria-hidden="true" />
-          <Box sx={{ textAlign: "left", lineHeight: 1.1 }}>
-            <Typography component="span" sx={{ display: "block", fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.2 }}>
-              {relativeName(day, now)}
-            </Typography>
-            <Typography component="span" variant="caption" color="text.secondary" className="tabular" sx={{ display: "block", lineHeight: 1.2 }}>
-              {day.format("D MMM YYYY").replace(".", "")}
-            </Typography>
-          </Box>
-        </ButtonBase>
-
-        <IconButton
-          size="small"
-          aria-label={t("common.days.next")}
-          disabled={!canGoNext}
-          onClick={() => go(day.add(1, "day"))}
-          sx={{ borderRadius: 2 }}
-        >
-          <ChevronRightIcon fontSize="small" />
-        </IconButton>
-      </Stack>
-
-      <ToggleButtonGroup
-        size="small"
-        exclusive
-        value={quick}
-        aria-label={t("common.days.quick")}
-        onChange={(_, value) => {
-          if (value === "today") go(today);
-          if (value === "tomorrow") go(tomorrow);
-        }}
-        sx={{ "& .MuiToggleButton-root": { px: 1.5, minHeight: 40 } }}
+        {t("common.days.tomorrow")}
+      </TextTab>
+      <TextTab
+        selected={!isToday && !isTomorrow}
+        aria-pressed={undefined}
+        aria-haspopup="dialog"
+        aria-expanded={anchor ? "true" : undefined}
+        aria-label={t("common.days.pick", { name: relativeName(day, now), date: day.format("LL") })}
+        onClick={(event) => setAnchor(event.currentTarget)}
       >
-        <ToggleButton value="today">{t("common.days.today")}</ToggleButton>
-        {/* Sin Tooltip envolviendo: ToggleButtonGroup necesita los botones
-            como hijos directos para marcar el seleccionado. El aviso va en
-            `title` y, si se elige igualmente, la pestaña explica que aún no
-            hay precios. */}
-        <ToggleButton
-          value="tomorrow"
-          title={published ? undefined : t("common.days.tomorrowNotYet")}
-        >
-          {t("common.days.tomorrow")}
-        </ToggleButton>
-      </ToggleButtonGroup>
+        <CalendarIcon aria-hidden="true" sx={{ fontSize: 18, mr: 0.75 }} />
+        <Box component="span" className="tabular" sx={{ whiteSpace: "nowrap" }}>
+          {day.format(day.isSame(today, "year") ? "D MMM" : "D MMM YYYY").replace(".", "")}
+        </Box>
+      </TextTab>
 
       <Popover
-        open={open}
-        anchorEl={anchorRef.current}
-        onClose={() => setOpen(false)}
+        open={Boolean(anchor)}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         transformOrigin={{ vertical: "top", horizontal: "left" }}
         slotProps={{ paper: { sx: { mt: 1 } } }}
@@ -150,11 +96,11 @@ export function DaySelector({ value, onChange }) {
         <DateCalendar
           value={day}
           maxDate={tomorrow}
-          onChange={(next) => {
-            if (next?.isValid?.()) {
-              go(next);
-              setOpen(false);
-            }
+          onChange={(next, state) => {
+            // Al cambiar de año también avisa, sin que se haya elegido el día.
+            if (state !== "finish" || !next?.isValid?.()) return;
+            go(next);
+            setAnchor(null);
           }}
         />
       </Popover>

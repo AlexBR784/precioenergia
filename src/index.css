@@ -51,8 +51,7 @@ li {
 
 /*
  * La app tenía un parpadeo infinito de 1s y flechas animadas en bucle en el
- * mapa, sin guarda alguna. Esto cubre el CSS; los gráficos lo consultan
- * además desde JS (theme/echartsTheme.js).
+ * mapa, sin guarda alguna.
  */
 @media (prefers-reduced-motion: reduce) {
   *,

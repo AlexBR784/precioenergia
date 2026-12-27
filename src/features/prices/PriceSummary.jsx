@@ -1,53 +1,22 @@
 /* eslint-disable react/prop-types */
-import { useState } from "react";
-import { Box, ButtonBase, Link, Typography } from "@mui/material";
+import { useMemo, useRef, useState } from "react";
+import { Box, Link, Typography } from "@mui/material";
 import dayjs from "dayjs";
 
-import { formatPrice } from "./priceFormat";
+import { daySummary } from "./daySummary";
+import { formatPrice, formatPriceWithUnits } from "./priceFormat";
+import { PriceProfile } from "../../components/DayProfile";
 import { hourLabel, hourOf } from "../../hooks/usePriceStats";
 import { TARIFFS, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { useNow } from "../../hooks/useNow";
+import { sectionHref } from "../../hooks/useSection";
 import { PERIODS, allDayValleyReason, currentPeriod, isAllDayValley } from "../../utils/tariffPeriods";
-import { ClockTurns, PriceClock } from "../../components/DayClock";
-import { bestAhead, clockTurns, turnOf } from "../../components/clockGeometry";
-import { PRICE_TIER_LABELS } from "../../theme/tokens";
-import { goldLink } from "../../theme/sx";
+import { STATE_COLORS } from "../../theme/tokens";
+import { goldLink, headline } from "../../theme/sx";
 import { t } from "../../i18n";
-
-const NEXT_HOURS = 6;
 
 /** En euskera e inglés la frase del tramo empieza por su nombre, en minúscula. */
 const sentenceCase = (text) => text && text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
-/** El bloque de horas "muy caras" seguidas alrededor del máximo del día. */
-const peakBlock = (hours, maxHour) => {
-  const index = hours.findIndex((row) => hourOf(row.datetime) === maxHour);
-  if (index < 0) return null;
-  let from = index;
-  let to = index;
-  while (from > 0 && hours[from - 1].tier === "high") from -= 1;
-  while (to < hours.length - 1 && hours[to + 1].tier === "high") to += 1;
-  return { from: hourOf(hours[from].datetime), to: hourOf(hours[to].datetime) + 1 };
-};
-
-/** "Lo más caro, de 18:00 a 22:00…", o que ya ha pasado. */
-const peakSentence = ({ hours, isToday, max }, units, nowHour) => {
-  const block = max && peakBlock(hours, hourOf(max.hour));
-  if (!block) return null;
-  const past = isToday && block.to <= nowHour;
-  if (block.to - block.from === 1) {
-    return t(past ? "prices.summary.peakHourPast" : "prices.summary.peakHour", {
-      time: max.hour,
-      price: formatPrice(max.value, units),
-    });
-  }
-  return t(past ? "prices.summary.peakPast" : "prices.summary.peak", {
-    from: hourLabel(block.from),
-    to: hourLabel(block.to, { end: true }),
-    time: max.hour,
-    price: formatPrice(max.value, units),
-  });
-};
 
 /**
  * El tramo de la tarifa, solo para quien paga por tramos: con PVPC ya va
@@ -71,64 +40,7 @@ const periodSentence = (day, now, isToday, region) => {
   });
 };
 
-/** Hoy: cómo está ahora y hasta cuándo, lo más caro y lo mejor que viene. */
-const todayText = (stats, units, nowHour) => {
-  const { hours, horizon, current } = stats;
-  const tier = stats.tierOf(current.value);
-  const change = horizon.find((row) => hourOf(row.datetime) > nowHour && row.tier !== tier);
-  const title = change
-    ? t("prices.summary.untilTitle", { tier: PRICE_TIER_LABELS[tier], time: hourLabel(hourOf(change.datetime), { end: true }) })
-    : t("prices.summary.restTitle", { tier: PRICE_TIER_LABELS[tier] });
-
-  const lines = [peakSentence(stats, units, nowHour)];
-  // Si ya está barato no hay nada mejor que buscar.
-  if (tier !== "cheapest") {
-    const best = bestAhead(horizon, nowHour);
-    const hour = hourOf(best.datetime);
-    const params = { time: hourLabel(hour), price: formatPrice(best.value, units) };
-    if (hour >= 24) lines.push(t("prices.summary.bestTomorrow", params));
-    else if (hour > nowHour) lines.push(t("prices.summary.bestLeft", params));
-    // En la última hora del día, decir que es la mejor que queda no dice nada.
-    else if (nowHour < hourOf(hours[hours.length - 1].datetime)) lines.push(t("prices.summary.bestNow"));
-  }
-  return { title, lines };
-};
-
-/** Otro día: cuándo es lo más barato y cuándo lo más caro. */
-const dayText = (stats, units) => ({
-  title: t("prices.summary.lowestTitle", { time: stats.min.hour }),
-  lines: [t("prices.summary.lowestPrice", { price: formatPrice(stats.min.value, units) }), peakSentence(stats, units, 0)],
-});
-
-/** El tramo seguido al que pertenece una hora: "Muy alto, de 18:00 a 22:00". */
-const stretchOf = (row, hours) => {
-  const index = hours.indexOf(row);
-  let from = index;
-  let to = index;
-  while (from > 0 && hours[from - 1].tier === row.tier) from -= 1;
-  while (to < hours.length - 1 && hours[to + 1].tier === row.tier) to += 1;
-  return {
-    from: hourLabel(hourOf(hours[from].datetime)),
-    to: hourLabel(hourOf(hours[to].datetime) + 1, { end: true }),
-  };
-};
-
-/** Una hora del reloj: en qué tramo cae y con qué se compara la cifra del centro. */
-const hourText = (row, stats, units) => {
-  const { current, average, isToday, horizon } = stats;
-  const versusNow = isToday && current;
-  const lines = [
-    t(versusNow ? "prices.summary.vsNow" : "prices.summary.vsAverage", {
-      price: formatPrice(versusNow ? current.value : average, units),
-    }),
-  ];
-  return {
-    title: t("prices.summary.hourTitle", { tier: PRICE_TIER_LABELS[row.tier], ...stretchOf(row, horizon) }),
-    lines,
-  };
-};
-
-/** "42 % más que ahora", para el centro del reloj: es lo que el dedo no tapa. */
+/** "135 % más que ahora" (o que la media, si no se mira hoy). */
 const compareText = (value, reference, versusNow) => {
   // Con precios a cero o negativos el porcentaje no significa nada.
   if (!(reference > 0)) return null;
@@ -137,136 +49,124 @@ const compareText = (value, reference, versusNow) => {
   return t("prices.summary.compare", { percent: Math.abs(percent), dearer: percent > 0, now: versusNow });
 };
 
-/** Titular y frases. */
-function SummaryText({ title, lines, hidden }) {
+/** "3–6 y 12–17 h", o "mañana, 1–6 h" cuando ya son de mañana. */
+const hoursText = (stretches) => {
+  const and = t("tips.insights.and");
+  const list = (items, key) =>
+    items.length ? t(key, { range: items.map(({ from, to }) => `${from % 24}–${to % 24 || 24}`).join(and) }) : null;
+  return [
+    list(stretches.filter(({ from }) => from < 24), "prices.summary.hours"),
+    list(stretches.filter(({ from }) => from >= 24), "prices.summary.hoursTomorrow"),
+  ]
+    .filter(Boolean)
+    .join(and);
+};
+
+const averageOf = (rows) => rows.reduce((sum, row) => sum + row.value, 0) / rows.length;
+
+/** Algo más pequeño en una pantalla de 320 px, para no pasar a otra línea y mover lo de debajo. */
+const FITS = "clamp(0.875rem, 4.3vw, 1rem)";
+
+/** Una fila de lo que hay que recordar, con el color que lleva en la línea. */
+function Row({ state, label, children }) {
   return (
     <Box
-      aria-hidden={hidden || undefined}
-      sx={{ gridArea: "1 / 1", visibility: hidden ? "hidden" : "visible" }}
+      sx={{
+        display: "flex",
+        justifyContent: "space-between",
+        gap: 2,
+        py: 1.5,
+        borderTop: 1,
+        borderColor: "divider",
+      }}
     >
-      <Typography
-        sx={{ fontSize: { xs: "1.5rem", md: "1.75rem" }, fontWeight: 500, lineHeight: 1.25, letterSpacing: "-0.015em" }}
-      >
-        {title}
+      <Typography component="dt" sx={{ display: "flex", alignItems: "center", gap: 1.25, fontWeight: 500, flexShrink: 0 }}>
+        <Box
+          component="span"
+          aria-hidden="true"
+          sx={{ width: 14, height: 3, borderRadius: 1, bgcolor: STATE_COLORS[state] }}
+        />
+        {label}
       </Typography>
-      <Typography
-        color="text.secondary"
-        className="tabular"
-        sx={{ mt: 1, lineHeight: 1.6, maxWidth: "52ch", textWrap: "pretty" }}
-      >
-        {lines.filter(Boolean).join(" ")}
+      <Typography component="dd" className="tabular" sx={{ m: 0, textAlign: "right" }}>
+        {children}
       </Typography>
-    </Box>
-  );
-}
-
-/** Las próximas horas en una lista; tocar una la enseña en el reloj. */
-function NextHours({ hours, units, selected, onSelect }) {
-  return (
-    <Box component="section" aria-labelledby="next-hours-heading" sx={{ mt: 3 }}>
-      <Typography component="h2" id="next-hours-heading" sx={{ fontWeight: 600 }}>
-        {t("prices.summary.next")}
-      </Typography>
-      <Box component="ul" sx={{ m: 0, mt: 1, p: 0, listStyle: "none" }}>
-        {hours.map((row, index) => {
-          const hour = hourOf(row.datetime);
-          const active = hour === selected;
-          return (
-            <Box component="li" key={`${row.datetime}-${index}`} sx={{ borderTop: 1, borderColor: "divider" }}>
-              <ButtonBase
-                className="tabular"
-                aria-pressed={active}
-                onClick={() => onSelect(hour)}
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "62px minmax(0, 1fr) auto",
-                  alignItems: "center",
-                  width: "100%",
-                  minHeight: 46,
-                  textAlign: "left",
-                }}
-              >
-                <Typography sx={{ fontWeight: active ? 600 : 400 }}>{hourLabel(hour)}</Typography>
-                <Typography color={active ? "text.primary" : "text.secondary"} noWrap>
-                  {PRICE_TIER_LABELS[row.tier]}
-                </Typography>
-                <Typography sx={{ fontWeight: active ? 700 : 500 }}>{formatPrice(row.value, units)}</Typography>
-              </ButtonBase>
-            </Box>
-          );
-        })}
-      </Box>
     </Box>
   );
 }
 
 /**
- * La portada de Precios: el reloj del día con el precio de ahora en el centro,
- * lo que hay que saber en un titular y dos frases y, si es hoy, las próximas
- * horas. Todo lo demás (gráfico, tabla, el mes) va debajo.
+ * La portada de Precios: una frase que contesta ("Luz barata hasta las 16:00"),
+ * el precio de ahora y la línea del día, que se lee de izquierda a derecha.
+ * Debajo, solo las horas que hay que recordar.
+ *
+ * Al recorrer la línea, la frase y el precio pasan a ser los de esa hora: ocupan
+ * lo mismo, así que nada salta de sitio, y el dedo no los tapa.
  */
 export function PriceSummary({ stats, units, date }) {
   const { prefs, region } = useEnergyPrefs();
   const now = useNow();
-  // La hora que se ha dejado elegida y la que hay ahora mismo bajo el dedo o el ratón.
+  const profile = useRef(null);
+  // La hora que se ha dejado elegida y la que hay ahora mismo bajo el dedo o el
+  // ratón, por su sitio en el día: de noche la línea se va desplazando.
   const [picked, setPicked] = useState(null);
   const [preview, setPreview] = useState(null);
-  // La vuelta del reloj elegida a mano; `null`, la que toque.
-  const [chosenTurn, setChosenTurn] = useState(null);
+  const summary = useMemo(() => daySummary(stats), [stats]);
+  if (!summary) return null;
 
-  const { isToday, current, average, horizon, min } = stats;
-  if (!min) return null;
+  const { isToday, isFlat, current, average, hours, line } = stats;
+  const { nowSlot, main, changesAt, cheap, dear, best } = summary;
+  const live = nowSlot != null;
+  const position = live ? line.findIndex((row) => row.slot === nowSlot) + now.getMinutes() / 60 : null;
 
-  const live = Boolean(isToday && current);
-  const nowHour = now.getHours();
-  const position = live ? nowHour + now.getMinutes() / 60 : null;
-  const shownHour = preview ?? picked;
-  // La hora en curso ya es lo que se enseña sin elegir nada, y una elegida que
-  // ya ha pasado no está en el reloj.
-  const row =
-    shownHour == null || (live && shownHour <= nowHour)
-      ? null
-      : (horizon.find((item) => hourOf(item.datetime) === shownHour) ?? null);
+  const find = (slot) => (slot == null || slot === nowSlot ? null : (line.find((row) => row.slot === slot) ?? null));
+  // La hora en curso ya es lo que se enseña sin elegir nada.
+  const pinned = find(picked);
+  const row = preview == null ? pinned : find(preview);
 
-  // Hoy se abre por la vuelta de ahora; otro día, por la de lo más barato, que
-  // es de lo que habla el titular.
-  const turns = clockTurns(horizon, position);
-  const turnIndex = Math.min(chosenTurn ?? (live ? 0 : turnOf(turns, hourOf(min.hour))), turns.length - 1);
-
-  // Tocar la hora elegida, o la de ahora, deshace la elección; al recorrer el
-  // reloj con el dedo (`keep`), la hora en la que se levanta se queda.
-  const select = (hour, { keep = false } = {}) => {
-    setPicked((hour === picked && !keep) || (live && hour === nowHour) ? null : hour);
-    // Con las flechas del teclado se pasa de una vuelta a la otra.
-    if (hour != null) setChosenTurn(turnOf(turns, hour));
-  };
+  // Tocar la hora elegida, o la de ahora, deshace la elección; al recorrer la
+  // línea con el dedo (`keep`), la hora en la que se levanta se queda.
+  const select = (next, { keep = false } = {}) =>
+    setPicked(!next || next.slot === nowSlot || (next.slot === picked && !keep) ? null : next.slot);
 
   const reset = () => {
     setPicked(null);
-    setChosenTurn(null);
+    // El enlace desaparece: el foco se queda en la línea, no se pierde.
+    profile.current?.focus({ preventScroll: true });
   };
 
-  const changeTurn = (index) => {
-    setPicked(null);
-    setChosenTurn(index);
+  const when = () => {
+    if (row) return t("prices.summary.at", { time: hourLabel(hourOf(row.datetime)) });
+    if (isFlat) return t("prices.summary.allDay");
+    if (!live) return t("prices.summary.range", { from: hourLabel(main.from), to: hourLabel(main.to, { end: true }) });
+    if (changesAt == null) return t("prices.summary.restOfDay");
+    return t("prices.summary.until", { time: hourLabel(changesAt, { end: true }) });
   };
 
-  const dayInfo = live ? todayText(stats, units, nowHour) : dayText(stats, units);
-  if (prefs.tariff === TARIFFS.PERIODS) {
-    dayInfo.lines.push(sentenceCase(periodSentence(isToday ? now : new Date(date), now, isToday, region)));
-  }
+  // Con o sin impuestos, siempre dicho junto a la cifra: no coincide con la que
+  // publica Red Eléctrica y hay que saber por qué. Al recorrer las horas ya se
+  // sabe, y lo que cambia es la comparación.
+  const taxes = t(prefs.withTaxes ? "supply.withTaxes" : "supply.withoutTaxes");
+  const onAverage = !live && main.rows.length > 1;
+  const note = row
+    ? compareText(row.value, live ? current.value : average, live)
+    : onAverage
+      ? t("prices.summary.onAverage", { taxes })
+      : taxes;
 
-  const shown = row ? row.value : live ? current.value : average;
-  const price = formatPrice(shown, units);
-  // Con o sin impuestos, siempre dicho junto a la cifra: no coincide con la
-  // que publica Red Eléctrica y hay que saber por qué. Al recorrer las horas
-  // la unidad ya se sabe y lo que cambia es la comparación.
-  const unitsText = `${units} ${t(prefs.withTaxes ? "supply.withTaxes" : "supply.withoutTaxes")}`;
-  const compare = row && compareText(row.value, live ? current.value : average, live);
-  const top = row
-    ? t(shownHour >= 24 ? "prices.summary.atTomorrow" : "prices.summary.at", { time: hourLabel(shownHour) })
-    : t(live ? "prices.summary.now" : "prices.summary.dayAverage");
-  const upcoming = live ? horizon.filter((item) => hourOf(item.datetime) > nowHour).slice(0, NEXT_HOURS) : [];
+  const state = t(`prices.summary.states.${row ? row.state : main.state}`);
+  const price = formatPriceWithUnits(row ? row.value : live ? current.value : averageOf(main.rows), units);
+  const tomorrow = row && row.slot >= hours.length;
+  const period =
+    prefs.tariff === TARIFFS.PERIODS && sentenceCase(periodSentence(isToday ? now : new Date(date), now, isToday, region));
+
+  const windows = [
+    { state: "cheap", label: t("prices.summary.cheap"), stretches: cheap },
+    { state: "dear", label: t("prices.summary.dear"), stretches: dear },
+  ]
+    .filter(({ stretches }) => stretches.length)
+    .sort((a, b) => a.stretches[0].from - b.stretches[0].from);
+  const bestHour = best && hourOf(best.datetime);
 
   return (
     <Box
@@ -275,51 +175,95 @@ export function PriceSummary({ stats, units, date }) {
       sx={{
         display: "grid",
         columnGap: 9,
-        rowGap: 3.5,
-        alignItems: "center",
-        gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 6fr)" },
+        gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) minmax(0, 400px)" },
+        gridTemplateAreas: { xs: '"answer" "line" "hours"', md: '"answer hours" "line line"' },
+        alignItems: "end",
       }}
     >
-      <Box sx={{ minWidth: 0 }}>
-        <PriceClock
-          rows={horizon}
-          turn={turns[turnIndex]}
-          now={position}
-          selected={row ? shownHour : null}
-          onSelect={select}
-          onPreview={setPreview}
-          top={top}
-          value={price}
-          bottom={compare || unitsText}
-          label={t("prices.summary.clock")}
-          valueText={[top, `${price} ${unitsText}`, (row || live) && PRICE_TIER_LABELS[stats.tierOf(shown)], compare]
-            .filter(Boolean)
-            .join(", ")}
-        />
-        <ClockTurns turns={turns} turn={turnIndex} onTurn={changeTurn} />
+      <Box sx={{ gridArea: "answer", minWidth: 0 }}>
+        <Typography component="h2" className="tabular" sx={headline}>
+          <Box component="span" sx={{ display: "block", color: STATE_COLORS[row ? row.state : main.state] }}>
+            {state}{" "}
+          </Box>
+          <Box
+            component="span"
+            sx={{
+              display: "flex",
+              alignItems: "baseline",
+              justifyContent: { xs: "space-between", sm: "flex-start" },
+              columnGap: { xs: 1, sm: 3 },
+            }}
+          >
+            {when()}
+            {pinned && row === pinned && (
+              <Link
+                component="button"
+                type="button"
+                onClick={reset}
+                sx={{ ...goldLink, flexShrink: 0, fontSize: FITS, lineHeight: 1.5, letterSpacing: 0 }}
+              >
+                {t(live ? "prices.summary.backNow" : "prices.summary.backDay")}
+              </Link>
+            )}
+          </Box>
+        </Typography>
+        <Typography className="tabular" sx={{ mt: 1.5, fontSize: "1.25rem", lineHeight: 1.4 }}>
+          {price}{" "}
+          <Typography component="span" color="text.secondary" sx={{ fontSize: FITS }}>
+            {note}
+          </Typography>
+        </Typography>
+        {period && (
+          <Typography color="text.secondary" className="tabular" sx={{ mt: 0.5 }}>
+            {period}
+          </Typography>
+        )}
       </Box>
 
-      <Box sx={{ minWidth: 0 }}>
-        {/* Los dos textos ocupan el mismo sitio: al recorrer las horas, lo de
-            debajo no sube ni baja. */}
-        <Box aria-live="polite" sx={{ display: "grid" }}>
-          <SummaryText {...dayInfo} hidden={Boolean(row)} />
-          {row && <SummaryText {...hourText(row, stats, units)} />}
-        </Box>
-        <Box sx={{ mt: 1, minHeight: 32, display: "flex", alignItems: "center" }}>
-          {picked != null && (!live || picked > nowHour) ? (
-            <Link component="button" type="button" onClick={reset} sx={goldLink}>
-              {t(live ? "prices.summary.backNow" : "prices.summary.backDay")}
-            </Link>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              {t("prices.summary.tapHint")}
+      <Box sx={{ gridArea: "line", minWidth: 0, mt: { xs: 2, md: 4 } }}>
+        <PriceProfile
+          boxRef={profile}
+          rows={line}
+          now={position}
+          selected={row}
+          onSelect={select}
+          onPreview={(next) => setPreview(next ? next.slot : null)}
+          format={(value) => formatPrice(value, units)}
+          label={t("prices.summary.line")}
+          valueText={`${state} ${tomorrow ? `${t("common.days.tomorrow").toLocaleLowerCase()}, ` : ""}${when()}, ${price}${note ? `, ${note}` : ""}`}
+        />
+      </Box>
+
+      <Box sx={{ gridArea: "hours", minWidth: 0, mt: { xs: 2, md: 0 } }}>
+        {isFlat && (
+          <Box sx={{ py: 1.5, borderTop: 1, borderColor: "divider" }}>
+            <Typography sx={{ fontWeight: 500 }}>{t("tips.insights.flatTitle")}</Typography>
+            <Typography color="text.secondary" className="tabular" sx={{ mt: 0.5, textWrap: "pretty" }}>
+              {t("tips.insights.flatBody", { spread: formatPriceWithUnits(stats.max.value - stats.min.value, units) })}
             </Typography>
-          )}
-        </Box>
-        {upcoming.length > 0 && (
-          <NextHours hours={upcoming} units={units} selected={row ? shownHour : null} onSelect={select} />
+          </Box>
         )}
+        {(windows.length > 0 || best) && (
+          <Box component="dl" sx={{ m: 0 }}>
+            {windows.map(({ state: kind, label, stretches }) => (
+              <Row key={kind} state={kind} label={label}>
+                {hoursText(stretches)}
+              </Row>
+            ))}
+            {best && (
+              <Row state={best.state} label={t("prices.summary.best")}>
+                {best.slot === nowSlot
+                  ? t("prices.summary.bestIsNow")
+                  : hoursText([{ from: bestHour, to: bestHour + 1 }])}
+              </Row>
+            )}
+          </Box>
+        )}
+        <Box sx={{ py: 1.5, borderTop: 1, borderColor: "divider" }}>
+          <Link href={sectionHref("tips")} sx={goldLink}>
+            {t("prices.summary.toTips")}
+          </Link>
+        </Box>
       </Box>
     </Box>
   );

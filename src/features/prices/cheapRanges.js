@@ -1,5 +1,4 @@
 import { hourLabel, hourOf } from "../../hooks/usePriceStats";
-import { t } from "../../i18n";
 
 /**
  * Búsqueda de las ventanas de N horas consecutivas más baratas del día.
@@ -72,20 +71,4 @@ export const findRanges = (
 export const formatRangeLabel = (range) => {
   if (!range) return "—";
   return `${hourLabel(range.startHour)} – ${hourLabel(range.endHour, { end: true })}`;
-};
-
-/** Situación de la ventana respecto a la hora actual. */
-export const rangeStatus = (range, currentHour, isToday) => {
-  if (!range || !isToday) return null;
-  if (currentHour >= range.startHour && currentHour < range.endHour) {
-    return { label: t("common.ranges.running"), color: "price.cheapest", running: true };
-  }
-  if (currentHour < range.startHour) {
-    const remaining = range.startHour - currentHour;
-    return {
-      label: t("common.ranges.startsIn", { hours: remaining }),
-      color: "primary.main",
-    };
-  }
-  return { label: t("common.ranges.past"), color: "text.secondary", past: true };
 };

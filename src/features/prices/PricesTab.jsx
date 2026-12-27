@@ -16,9 +16,9 @@ import { t } from "../../i18n";
 import { useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 
 /**
- * Pestaña de precios, en formato editorial: el precio de ahora y lo que hay
- * que saber en frases arriba, y debajo el detalle (hora a hora y el mes)
- * en secciones separadas por una línea, sin tarjetas.
+ * Pestaña de precios, en formato editorial: arriba, cómo está la luz ahora y
+ * cuándo cambia; debajo, el detalle (hora a hora y el mes) en secciones
+ * separadas por una línea, sin tarjetas.
  */
 export function PricesTab({
   energyCost,
@@ -31,7 +31,6 @@ export function PricesTab({
   onDateChange,
   units,
   onUnitsChange,
-  onNavigateToTips,
 }) {
   const stats = usePriceStats(energyCost, date, tomorrow);
   const { prefs } = useEnergyPrefs();
@@ -57,10 +56,11 @@ export function PricesTab({
   // tarda en llegar, no habría forma de volver a hoy.
   const filters = (
     <PriceFiltersBar
+      label={t("prices.settings")}
       date={date}
       onDateChange={onDateChange}
       // La pista espera a que haya precios: nunca sobre la carga o un error.
-      ready={!loading && !timeoutFlag && !noData}
+      hint={!loading && !timeoutFlag && !noData}
     />
   );
 
@@ -97,7 +97,7 @@ export function PricesTab({
 
   if (loading) {
     return (
-      <Stack spacing={{ xs: 4, md: 5 }}>
+      <Stack spacing={{ xs: 3, md: 5 }}>
         {filters}
         <PricesSkeleton />
       </Stack>
@@ -105,19 +105,17 @@ export function PricesTab({
   }
 
   return (
-    <Stack spacing={{ xs: 4, md: 5 }}>
+    <Stack spacing={{ xs: 3, md: 5 }}>
       {filters}
 
-      {/* La hora tocada en el reloj es de un día: al cambiar de día, se olvida. */}
+      {/* La hora elegida es de un día: al cambiar de día, se olvida. */}
       <PriceSummary key={dayjs(date).format("YYYY-MM-DD")} stats={stats} units={units} date={date} />
 
       <HourByHour
-        data={energyCost}
         stats={stats}
         units={units}
         onUnitsChange={onUnitsChange}
         date={date}
-        onNavigateToTips={onNavigateToTips}
         onExport={energyCost?.length ? exportToCsv : null}
       />
 

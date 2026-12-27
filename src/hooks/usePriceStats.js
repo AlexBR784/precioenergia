@@ -1,7 +1,17 @@
 import { useMemo } from "react";
 import dayjs from "dayjs";
-import { getPriceTier } from "../theme/tokens";
+import { getPriceTier, stateOfTier } from "../theme/tokens";
 import { useNow } from "./useNow";
+
+/**
+ * Por debajo de esta variación relativa ((máx − mín) / media), elegir la hora
+ * deja de importar.
+ *
+ * Calibrado sobre 123 días reales de PVPC: la mediana ronda 0,8 en invierno y
+ * 1,5 en verano, y el día más plano encontrado (27-dic-2025) da 0,353. En 2026
+ * se quedan por debajo 7 días de 361, todos en fin de semana.
+ */
+const FLAT_THRESHOLD = 0.4;
 
 /** Hora entera ("14:00" -> 14) tal y como la normaliza useEnergyCost. */
 export const hourOf = (datetime = "") => parseInt(datetime.split(":")[0], 10);
@@ -35,9 +45,11 @@ export const usePriceStats = (energyCost, selectedDate, tomorrow = null) => {
         max: null,
         average: null,
         current: null,
+        isFlat: false,
         tierOf: () => "medium",
         hours: [],
         horizon: [],
+        line: [],
       };
     }
 
@@ -53,21 +65,29 @@ export const usePriceStats = (energyCost, selectedDate, tomorrow = null) => {
       ? energyCost.find((item) => hourOf(item.datetime) === nowHour)
       : null;
 
-
+    const isFlat = average > 0 && (maxValue - minValue) / average < FLAT_THRESHOLD;
     const tierOf = (value) => getPriceTier(value, minValue, maxValue);
+    /** `slot` es el sitio de la hora en la lista: no se repite ni el día del cambio de hora. */
+    const toRow = (item, slot) => {
+      const tier = tierOf(item.value);
+      return { ...item, slot, tier, state: isFlat ? "normal" : stateOfTier(tier) };
+    };
 
-    const hours = energyCost.map((item) => ({
-      ...item,
-      tier: tierOf(item.value),
+    const hours = energyCost.map((item, index) => ({
+      ...toRow(item, index),
       isNow: isToday && hourOf(item.datetime) === nowHour,
     }));
 
     // De noche, las próximas 12 horas ya son de mañana. Siguen la cuenta ("27:00"
-    // son las 3 de la madrugada) y el tramo sale con los precios de hoy: en un
-    // mismo reloj, el mismo color tiene que querer decir lo mismo.
+    // son las 3 de la madrugada) y el tramo sale con los precios de hoy: en una
+    // misma línea, el mismo color tiene que querer decir lo mismo.
     const night = !isToday || !tomorrow ? [] : tomorrow
-      .map((item) => ({ ...item, datetime: `${hourOf(item.datetime) + 24}:00`, tier: tierOf(item.value), isNow: false }))
+      .map((item, index) => ({
+        ...toRow({ ...item, datetime: `${hourOf(item.datetime) + 24}:00` }, hours.length + index),
+        isNow: false,
+      }))
       .filter((item) => hourOf(item.datetime) < nowHour + 12);
+    const horizon = night.length ? [...hours, ...night] : hours;
 
     return {
       isToday,
@@ -77,10 +97,14 @@ export const usePriceStats = (energyCost, selectedDate, tomorrow = null) => {
       current: currentEntry
         ? { value: currentEntry.value, hour: currentEntry.datetime }
         : null,
+      /** Entre la hora más barata y la más cara apenas hay diferencia. */
+      isFlat,
       tierOf,
       hours,
       /** Las horas del día y, si es hoy y ya se saben, las de mañana hasta completar 12 desde ahora. */
-      horizon: night.length ? [...hours, ...night] : hours,
+      horizon,
+      /** Las que dibuja la línea del día: por cada hora de mañana que entra, sale una de esta mañana. */
+      line: night.length ? horizon.slice(night.length) : hours,
     };
   }, [energyCost, isToday, nowHour, tomorrow]);
 };

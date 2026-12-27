@@ -18,8 +18,6 @@ const STYLE_LABELS = [
 /**
  * Lo que casi nadie cambia y ocupaba tres filas de botones: la unidad, cómo
  * comparar cada hora con la media y la descarga en CSV.
- *
- * `averageStyle` a null esconde la comparación (la tabla no está a la vista).
  */
 export function PriceOptionsMenu({ units, onUnitsChange, averageStyle, onAverageStyleChange, onExport }) {
   const [anchor, setAnchor] = useState(null);
@@ -79,15 +77,14 @@ export function PriceOptionsMenu({ units, onUnitsChange, averageStyle, onAverage
           units,
           onUnitsChange
         )}
-        {averageStyle && <Divider />}
-        {averageStyle &&
-          group(
-            "average",
-            t("prices.options.average"),
-            STYLE_LABELS.map(([value, key]) => [value, t(`prices.hours.${key}`)]),
-            averageStyle,
-            onAverageStyleChange
-          )}
+        <Divider />
+        {group(
+          "average",
+          t("prices.options.average"),
+          STYLE_LABELS.map(([value, key]) => [value, t(`prices.hours.${key}`)]),
+          averageStyle,
+          onAverageStyleChange
+        )}
         {onExport && <Divider />}
         {onExport && (
           <MenuItem

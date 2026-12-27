@@ -1,11 +1,12 @@
 import { Box, Skeleton, Stack } from "@mui/material";
-import ClockSkeleton from "../../components/ClockSkeleton";
+import ProfileSkeleton from "../../components/ProfileSkeleton";
+import { headline } from "../../theme/sx";
 import { t } from "../../i18n";
 
 /** Los mismos bloques que el contenido real y en su orden, para que no salte. */
 export function RecommendationsSkeleton() {
   return (
-    <Stack spacing={{ xs: 4, md: 5 }} aria-busy="true" aria-label={t("tips.loading")}>
+    <Stack spacing={{ xs: 3, md: 5 }} aria-busy="true" aria-label={t("tips.loading")}>
       {/* Cuándo poner cada aparato */}
       <Box>
         <Skeleton variant="text" width={240} height={30} />
@@ -15,22 +16,14 @@ export function RecommendationsSkeleton() {
             <Skeleton key={index} variant="text" width={width} height={44} />
           ))}
         </Stack>
-        <Box
-          sx={{
-            mt: 3,
-            display: "grid",
-            columnGap: 9,
-            rowGap: 3.5,
-            alignItems: "center",
-            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 6fr)" },
-          }}
-        >
-          <ClockSkeleton />
-          <Box>
-            <Skeleton variant="text" width="60%" height={36} />
-            <Skeleton variant="text" sx={{ mt: 1 }} />
-            <Skeleton variant="text" width="75%" />
-            <Skeleton variant="text" width={220} height={36} sx={{ mt: 4 }} />
+        <Box sx={{ mt: { xs: 3, md: 4 } }}>
+          <Box sx={headline}>
+            <Skeleton variant="text" width="6.6em" sx={{ transform: "scale(1, 0.7)" }} />
+          </Box>
+          <Skeleton variant="text" width={190} height={28} sx={{ mt: 1.5 }} />
+          <Skeleton variant="text" width="70%" height={26} />
+          <Box sx={{ mt: { xs: 6.5, md: 3.5 } }}>
+            <ProfileSkeleton />
           </Box>
         </Box>
       </Box>

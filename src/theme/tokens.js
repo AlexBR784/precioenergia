@@ -55,6 +55,16 @@ export const getPriceTier = (price, minPrice, maxPrice) => {
 };
 
 /**
+ * Los cuatro tramos, en las tres palabras con las que se habla del precio:
+ * barato, caro o normal. Es lo que dice el titular y lo que lleva color en la
+ * línea del día; entre "moderado" y "alto" no cambia ninguna decisión.
+ */
+export const stateOfTier = (tier) => (tier === "cheapest" ? "cheap" : tier === "high" ? "dear" : "normal");
+
+/** El color de cada estado: solo destacan los extremos; lo normal va en tinta. */
+export const STATE_COLORS = { cheap: "price.cheapest", normal: "text.primary", dear: "price.high" };
+
+/**
  * Paleta sobria con la mascota como único acento.
  *
  * Regla 60-30-10: superficies neutras (gris frío casi blanco / gris pizarra

@@ -11,8 +11,8 @@ const RETRY_MINUTES = 5;
  * Los precios PVPC de mañana, sin cambiar de día, en cuanto se publican.
  *
  * Mirando hoy por la noche, lo barato suele ser la madrugada: sin esto, a las
- * 22:30 el reloj solo podía hablar de la hora y media que quedaba. Es un extra:
- * si falla o no están, la página sigue como si no existiera.
+ * 22:30 la portada solo podía hablar de la hora y media que quedaba. Es un
+ * extra: si falla o no están, la página sigue como si no existiera.
  *
  * @param {boolean} enabled solo mientras se mira el día de hoy
  * @param {Date} now el reloj compartido (`useNow`)

@@ -3,18 +3,17 @@ import { useMemo } from "react";
 import dayjs from "dayjs";
 import { Box, Stack } from "@mui/material";
 
-import DaySelector from "../../components/DaySelector";
 import { EmptyState, ErrorState } from "../../components/StateViews";
 import { usePriceStats } from "../../hooks/usePriceStats";
 import { useNow } from "../../hooks/useNow";
 import { useTomorrowForecast } from "../../hooks/useTomorrowForecast";
 import { TARIFFS, useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { buildInsights } from "./dayInsights";
+import PriceFiltersBar from "../prices/PriceFiltersBar";
 import DayPlan from "./DayPlan";
 import RecommendationsSkeleton from "./RecommendationsSkeleton";
 import TomorrowPreview, { TomorrowNote } from "./TomorrowPreview";
 import TariffAdvice from "./TariffAdvice";
-import SupplyButton from "../supply/SupplyButton";
 import WhenToRun from "./WhenToRun";
 import { t } from "../../i18n";
 
@@ -92,21 +91,7 @@ export function RecommendationsTab({
 
   // El mismo selector de día que en la pestaña de precios: el día es común a
   // las dos, así que cambiarlo aquí o allí da igual.
-  const dateControl = (
-    <Stack
-      component="section"
-      aria-label={t("tips.settings")}
-      direction="row"
-      spacing={1.5}
-      alignItems="center"
-      justifyContent="space-between"
-      flexWrap="wrap"
-      useFlexGap
-    >
-      <DaySelector value={date} onChange={onDateChange} />
-      <SupplyButton />
-    </Stack>
-  );
+  const dateControl = <PriceFiltersBar label={t("tips.settings")} date={date} onDateChange={onDateChange} />;
 
   if (noData) {
     const empty = (
@@ -140,7 +125,7 @@ export function RecommendationsTab({
 
   if (loading) {
     return (
-      <Stack spacing={{ xs: 4, md: 5 }}>
+      <Stack spacing={{ xs: 3, md: 5 }}>
         {dateControl}
         <RecommendationsSkeleton />
       </Stack>
@@ -151,7 +136,7 @@ export function RecommendationsTab({
   const tariffAdvice = <TariffAdvice date={date} isToday={stats.isToday} now={now} onOpenBill={onOpenBill} />;
 
   return (
-    <Stack spacing={{ xs: 4, md: 5 }}>
+    <Stack spacing={{ xs: 3, md: 5 }}>
       {dateControl}
 
       {/* Sin PVPC los consejos por horas no ahorran: primero, lo que sí. */}
@@ -163,6 +148,7 @@ export function RecommendationsTab({
         key={dayjs(date).format("YYYY-MM-DD")}
         energyCost={energyCost}
         rows={stats.horizon}
+        line={stats.line}
         units={units}
         isToday={stats.isToday}
         date={date}

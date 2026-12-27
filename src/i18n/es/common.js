@@ -35,10 +35,8 @@ export default {
     today: "Hoy",
     tomorrow: "Mañana",
     yesterday: "Ayer",
-    previous: "Día anterior",
-    next: "Día siguiente",
     pick: "Elegir día. Ahora: {name}, {date}",
-    quick: "Accesos rápidos de día",
+    group: "Día",
     tomorrowNotYet: "Los precios de mañana se publican sobre las 20:15 h",
     saturday: "sábado",
     sunday: "domingo",
@@ -47,29 +45,9 @@ export default {
   /** "14:00 h". */
   hour: "{hour} h",
 
-  ranges: {
-    running: "En curso ahora",
-    startsIn: "Empieza en {hours} h",
-    past: "Ya ha pasado",
-  },
-
-  /** El reloj da una vuelta cada 12 horas: qué horas enseña cada una. */
-  clock: {
-    turns: "Horas que enseña el reloj",
-    turn: "De {from} a {to} h",
-  },
-
-  chart: {
-    min: "Mín.",
-    max: "Máx.",
-    average: "Media {value}",
+  /** La línea del día. */
+  profile: {
     now: "Ahora",
-    nowSuffix: " · ahora",
-    atAverage: "en la media",
-    vsAverage: ({ percent, below }) => `${percent} % ${below ? "por debajo" : "por encima"} de la media`,
-    series: "Precio ({units})",
-    emptyTitle: "Sin datos para el gráfico",
-    emptyBody: "No hay precios disponibles para representar en esta fecha.",
   },
 
   periodStrip: {
