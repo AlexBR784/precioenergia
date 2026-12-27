@@ -10,30 +10,32 @@ del Ministerio para la Transición Ecológica, ambos sin necesidad de clave.
 ## Funcionalidad
 
 **Precios**
-- Selector de día («‹ Hoy ›» con accesos a Hoy y Mañana).
+- Selector de día: Hoy, Mañana y un calendario para cualquier otra fecha.
 - Los precios se enseñan **con impuestos** (impuesto eléctrico e IVA, IGIC o IPSI según la zona): lo
   que se paga de verdad por kWh. Se dice junto a la cifra y se pueden quitar en «Mi suministro» para
   verlos como los publica Red Eléctrica.
-- El reloj del día (`DayClock.jsx`): un reloj de pared, sin números, con las próximas 12 horas, un
-  punto en la hora actual y marcadas solo las horas que cuentan (lo más barato, lo más caro y lo mejor
-  que queda). Si quedan más de 12 horas de día, o se mira otra fecha, hay una segunda vuelta. Desde
-  las 20:15 sigue con las primeras horas de mañana (`useTomorrowPrices`). El precio va en el centro; al recorrer el reloj con el dedo o el ratón, o al tocar una hora de la lista, se ve
-  el de esa hora y cuánto cambia frente a ahora (en Android, con un toque de vibración por hora). Al lado, en un titular y dos frases, cómo está y qué viene.
-- «Hora a hora», en un solo bloque: gráfico (línea escalonada de barato a caro, media, hora actual y
-  extremos, con los tramos de la tarifa) o tabla (precio, comparación con la media y coste de cada
-  hora a tu potencia, por hora o de más barata a más cara). En el móvil se elige una de las dos y se
-  recuerda; en escritorio se ven ambas.
+- La portada (`PriceSummary.jsx`) contesta con una frase («Luz barata hasta las 16:00»), el precio de
+  ahora y la línea del día (`DayProfile.jsx`), que se lee de izquierda a derecha: en verde lo barato,
+  en rojo lo caro y en sombra lo que ya ha pasado. Debajo, solo las horas que conviene recordar.
+- Al recorrer la línea con el dedo, el ratón o las flechas del teclado, la frase y el precio pasan a
+  ser los de esa hora, sin que nada se mueva de sitio (en Android, con un toque de vibración por
+  hora). Desde las 20:15 la línea sigue con las primeras horas de mañana (`useTomorrowPrices`).
+- «Hora a hora»: la tabla con el precio de cada hora, su comparación con la media y lo que cuesta a tu
+  potencia, por hora o de más barata a más cara. En el móvil, por partes del día que se abren y se
+  cierran. Debajo, los tramos de la tarifa.
 - En su menú: €/kWh o €/MWh, cómo comparar con la media (porcentaje, barra o flecha) y descarga en CSV.
+- «Cómo va el mes»: la media de este mes frente al anterior y al mismo mes del año pasado, y la de
+  cada día.
 - Todo lo que depende de la hora actual avanza solo (reloj compartido `useNow`), también al cruzar
   la medianoche.
 
 **Consejos**
 - «Cuándo poner cada aparato», lo primero: eliges un aparato (lavadora, lavavajillas, coche
-  eléctrico…) y el mismo reloj marca en dorado la mejor hora para empezar, con lo que cuesta y lo que
-  ahorras frente a ponerlo al llegar a casa. La marca se arrastra (o se lleva tocando otra hora, o con
-  las flechas) para ver cuánto más costaría, y el calendario usa la hora marcada. El coste sale del consumo medio por uso (kWh) de cada aparato; con
-  «Otro» se ponen horas y potencia a mano. La potencia se guarda (`usePowerKw`) y Precios la usa para
-  el coste de cada hora.
+  eléctrico…) y sale la mejor hora para empezar, con lo que cuesta y lo que ahorras frente a ponerlo
+  al llegar a casa. En la línea del día va marcada en dorado: la marca se arrastra (o se lleva tocando
+  otra hora, o con las flechas) para ver cuánto más costaría, y el calendario usa la hora marcada. El
+  coste sale del consumo medio por uso (kWh) de cada aparato; con «Otro» se ponen horas y potencia a
+  mano. La potencia se guarda (`usePowerKw`) y Precios la usa para el coste de cada hora.
 - La tarifa: si no se sabe, se pregunta después de los aparatos; con tramos o precio fijo, lo que de
   verdad cambia esa factura va lo primero.
 - «Cómo viene el día»: el veredicto (caro, normal o barato frente a los 7 días anteriores, con la
@@ -65,8 +67,7 @@ los países frontera), que se quitó: era un dato macro que no ayudaba a un part
 - **React 18** + **Vite** — sin router ni gestor de estado global, tres pestañas con estado en `App.jsx`.
 - **MUI v5** como sistema de componentes, con un tema propio (`src/theme/`) que centraliza paleta,
   tipografía y overrides; sin librerías de estilos adicionales.
-- **ECharts 6** (`echarts-for-react`) para la gráfica de precios, importado por piezas
-  (`src/theme/echarts.js`).
+- La línea de precios es SVG propio (`src/components/DayProfile.jsx`), sin librería de gráficos.
 - **IBM Plex Sans** (variable), autoalojada — ver `src/theme/fonts.css`.
 - **dayjs**, **axios** y `@mui/x-date-pickers`. La exportación a CSV no usa librerías.
 - Política de seguridad de contenido (CSP) añadida en el build (`vite.config.js`).
@@ -75,19 +76,19 @@ los países frontera), que se quitó: era un dato macro que no ayudaba a un part
 
 ```
 src/
-  theme/            tokens de color/tipografía, tema MUI, modo claro/oscuro, ECharts por piezas
+  theme/            tokens de color/tipografía, tema MUI, modo claro/oscuro
   layout/           cabecera, pie, contenedor de página, selector de tema
   features/
-    prices/         pestaña de precios: cabecera, gráfica, desglose hora a hora; y la búsqueda de
-                    tramos baratos (cheapRanges.js) que usa la pestaña de consejos
+    prices/         pestaña de precios: portada (daySummary.js dice qué cuenta), hora a hora y el
+                    mes; y la búsqueda de tramos baratos (cheapRanges.js) que usa consejos
     recommendations/ pestaña de consejos: motor de reglas (dayInsights.js), el plan del día con su
                      carita (DayPlan.jsx, MoodFace.jsx) y «¿Cuándo lo enciendo?» (WhenToRun.jsx)
     fuel/            pestaña de carburantes: lógica pura (fuelData.js), buscador de lugares
                      (places.js), recomendación (BestPick.jsx), lista y mapa (StationMap.jsx)
-  components/        piezas compartidas: selector de día, gráfica de precios, mascota, estados
+  components/        piezas compartidas: selector de día, línea de precios, mascota, estados
                      vacío/error…
-  hooks/              useEnergyCost, useDailyBaseline, usePowerKw, usePriceStats, useNow,
-                      useFuelPrices, useFuelPrefs, useGeolocation
+  hooks/              useEnergyCost, useDailyBaseline, usePowerKw, usePriceStats, useNow, useScrub
+                      (recorrer la línea con el dedo), useFuelPrices, useFuelPrefs, useGeolocation
   utils/              descarga de CSV
   assets/             mascota (WebP)
 ```

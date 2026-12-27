@@ -29,6 +29,11 @@
   el precio baja de ~470 KB a ~240 KB comprimidos; las demás secciones se descargan después, con
   el navegador libre, para que cambiar de pestaña y abrir sin conexión sigan funcionando.
 
+## Hecho (27/12/2026)
+- Portada nueva en Precios: una frase, el precio y la línea del día, que se recorre con el dedo.
+  Consejos usa la misma línea para elegir la hora de cada aparato. Sustituyen al reloj, y la línea ya
+  hace de gráfica: sin ECharts, abrir la web baja de ~440 KB a ~250 KB comprimidos.
+
 ## Mantenimiento: cifras que cambian por ley
 Todas están en `src/data/spain.js`, con la fecha de revisión. La página `#mantenimiento`
 (https://alexbr784.github.io/precioenergia/#mantenimiento, no enlazada) lista qué toca revisar y
@@ -45,11 +50,12 @@ cuándo; tras abrirla una vez, ese dispositivo enseña un aviso con contador en 
 - **Precio de los excedentes solares** (compensación del PVPC, en la misma API de REE): opción
   «tengo placas» en «Mi suministro» y una línea en Factura.
 - **Accesos directos del icono** (`shortcuts` en el manifiesto): «Precio de mañana», «Gasolineras».
-- **Franja de 24 horas deslizable en el móvil.**
 - PVPC propio de Ceuta y Melilla: algunas horas difieren del peninsular y la API pública de REE
   no lo ofrece (con `geo_limit` distinto de peninsular responde 400). Hoy se avisa al usuario.
 
 ## Descartado
+- Reloj con las horas del día (esfera de 24 horas y reloj de pared de 12): no convenció, y costaba
+  saber qué hora era cuál.
 - Avisos push («avísame cuando baje de X»): requieren servidor. Sustituido por el evento de
   calendario con aviso.
 - Renovable y CO₂ por hora: la API solo los da por día.
