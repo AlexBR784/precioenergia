@@ -15,6 +15,8 @@ export const createAppTheme = (mode = "light") => {
   // Texto sobre amarillo (botón principal en oscuro, "secondary" en ambos):
   // la tinta del contorno de la mascota, no un negro puro.
   const ink = palette.light.primaryDark;
+  // Dónde está el teclado: igual en toda la web.
+  const focusRing = { outline: `2px solid ${t.primary}`, outlineOffset: 2 };
 
   const theme = createTheme({
     palette: {
@@ -80,14 +82,23 @@ export const createAppTheme = (mode = "light") => {
             color: t.text,
           },
           // Foco visible y consistente en toda la app: antes no había ninguno propio.
-          "*:focus-visible": {
-            outline: `2px solid ${t.primary}`,
-            outlineOffset: 2,
-            borderRadius: 4,
-          },
+          "*:focus-visible": { ...focusRing, borderRadius: 4 },
           // Las cifras no deben bailar al actualizarse.
           ".tabular": { fontVariantNumeric: "tabular-nums" },
         },
+      },
+
+      // MUI quita el contorno a sus botones y a los enlaces que son botones: la regla
+      // de arriba no les llegaba, y con el teclado no se veía en cuál se estaba.
+      MuiButtonBase: {
+        styleOverrides: { root: { "&:focus-visible": focusRing } },
+      },
+      MuiLink: {
+        styleOverrides: { button: { "&:focus-visible": focusRing } },
+      },
+      // En una lista, por dentro: por fuera lo cortaría su borde.
+      MuiMenuItem: {
+        styleOverrides: { root: { "&:focus-visible": { outlineOffset: -2 } } },
       },
 
       MuiTypography: {
@@ -158,14 +169,20 @@ export const createAppTheme = (mode = "light") => {
         },
       },
 
+      // `disableFocusRipple`: con el anillo, el círculo que latía dentro sobra.
       MuiButton: {
-        defaultProps: { disableElevation: true },
+        defaultProps: { disableElevation: true, disableFocusRipple: true },
         styleOverrides: {
           root: { borderRadius: radius.sm },
         },
       },
 
+      MuiIconButton: {
+        defaultProps: { disableFocusRipple: true },
+      },
+
       MuiToggleButton: {
+        defaultProps: { disableFocusRipple: true },
         styleOverrides: {
           root: {
             borderRadius: radius.sm,
