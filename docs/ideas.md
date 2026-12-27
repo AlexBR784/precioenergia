@@ -33,6 +33,18 @@
 - Portada nueva en Precios: una frase, el precio y la línea del día, que se recorre con el dedo.
   Consejos usa la misma línea para elegir la hora de cada aparato. Sustituyen al reloj, y la línea ya
   hace de gráfica: sin ECharts, abrir la web baja de ~440 KB a ~250 KB comprimidos.
+- Consejos solo enseña lo que afecta a la tarifa de cada uno: a quien paga por tramos, los consejos por
+  horas le contradecían los suyos («ahora es valle: buen momento» arriba y «no es buen momento» debajo,
+  una de cada tres horas de valle).
+- Factura contesta primero (lo que se paga, o lo que se ahorraría y con cuál) y reparte en cuatro
+  pestañas lo que eran cuatro herramientas seguidas: de más de cuatro pantallas de móvil a dos.
+- El avance de mañana suma al mercado los peajes de cada tramo. Con el mercado solo, probado con 219
+  días de 2026, las horas baratas que daba acertaban (con una hora de margen) el 57 % de los días;
+  ahora, el 84 %.
+- Navegación: las cuatro secciones, donde estaban, marcadas con la línea dorada (en el móvil, con icono
+  de trazo fino). «Mi suministro», idioma, tema, instalar y «Ver recorrido» pasan a un solo «Ajustes»,
+  arriba en todas las secciones. En el móvil la cabecera se va al bajar: en uno pequeño, lo que queda
+  fijo pasa del 19 % al 9 % de la pantalla.
 
 ## Mantenimiento: cifras que cambian por ley
 Todas están en `src/data/spain.js`, con la fecha de revisión. La página `#mantenimiento`
@@ -48,12 +60,14 @@ cuándo; tras abrirla una vez, ese dispositivo enseña un aviso con contador en 
 
 ## Pendiente
 - **Precio de los excedentes solares** (compensación del PVPC, en la misma API de REE): opción
-  «tengo placas» en «Mi suministro» y una línea en Factura.
+  «tengo placas» en «Ajustes» y una línea en Factura.
 - **Accesos directos del icono** (`shortcuts` en el manifiesto): «Precio de mañana», «Gasolineras».
 - PVPC propio de Ceuta y Melilla: algunas horas difieren del peninsular y la API pública de REE
   no lo ofrece (con `geo_limit` distinto de peninsular responde 400). Hoy se avisa al usuario.
 
 ## Descartado
+- El «plan del día» con reglas (caro o barato, qué hacer ahora, franjas a evitar): repetía la portada con
+  otras horas. Quedan dos frases, la de hoy y la de mañana.
 - Reloj con las horas del día (esfera de 24 horas y reloj de pared de 12): no convenció, y costaba
   saber qué hora era cuál.
 - Avisos push («avísame cuando baje de X»): requieren servidor. Sustituido por el evento de
