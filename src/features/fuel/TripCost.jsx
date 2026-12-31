@@ -3,13 +3,13 @@ import { useMemo } from "react";
 import { Box, Typography } from "@mui/material";
 
 import NumberField from "../../components/NumberField";
+import { EV_KWH_100 } from "../../data/ev";
 import { useEnergyPrefs } from "../../hooks/useEnergyPrefs";
 import { findRanges, formatRangeLabel } from "../prices/cheapRanges";
 import { t } from "../../i18n";
 import { formatMoney, formatNumber } from "../../i18n/format";
 
-/** Consumo de un eléctrico medio (kWh/100 km) y horas de carga en casa. */
-const EV_KWH_100 = 15;
+/** Las horas que se tarda en cargarlo en casa. */
 const EV_CHARGE_HOURS = 4;
 
 /**
