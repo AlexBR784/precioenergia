@@ -70,6 +70,10 @@
   de mercado libre, y a ellos la hora buena de PVPC puede no servirles.
 - Los precios de hoy y los del día que se mira se piden por separado (`useEnergyCost`): volver a «Hoy» en
   Precios es inmediato.
+- Factura, con las cifras de 2027: los peajes y cargos de la potencia bajan un 1,7 % (unos céntimos al
+  mes) y el kWh de la TUR del gas sube un 10 %. Los tramos horarios de la luz no cambian.
+- El IPSI de la luz es del 1 % en Ceuta y en Melilla. Desde octubre ponía un 4 %, sacado de un comparador:
+  es el tipo general de los servicios, y sus ordenanzas dan otro a la luz.
 
 ## Mantenimiento: cifras que cambian por ley
 Todas están en `src/data/spain.js`, con la fecha de revisión. La página `#mantenimiento`
@@ -82,6 +86,9 @@ cuándo; tras abrirla una vez, ese dispositivo enseña un aviso con contador en 
   límites del bono social (`SOCIAL_BONUS`, vigentes hasta el 31/01/2027).
 - **Cuando el Gobierno los toque**: IVA de la luz e impuesto eléctrico (pueden volver a bajar si
   el IPC eléctrico se dispara), IGIC e IPSI.
+
+Siempre del boletín oficial, no de comparadores ni noticias, que mezclan propuestas con cifras
+definitivas: BOE para casi todo, BOC para el IGIC, BOCCE y BOME para el IPSI de Ceuta y de Melilla.
 
 ## Pendiente
 - **Precio de los excedentes solares** (compensación del PVPC, en la misma API de REE): opción
