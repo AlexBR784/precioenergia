@@ -10,7 +10,8 @@ del Ministerio para la Transición Ecológica, ambos sin necesidad de clave.
 ## Funcionalidad
 
 **Precios**
-- Selector de día: Hoy, Mañana y un calendario para cualquier otra fecha.
+- Selector de día: Hoy, Mañana y un calendario para cualquier otra fecha. «Mañana», antes de las 20:15,
+  dice cómo pinta y cuáles serán sus mejores y peores horas (`TomorrowPreview.jsx`).
 - Los precios se enseñan **con impuestos** (impuesto eléctrico e IVA, IGIC o IPSI según la zona): lo
   que se paga de verdad por kWh. Se dice junto a la cifra y se pueden quitar en «Ajustes» para verlos
   como los publica Red Eléctrica.
@@ -30,19 +31,29 @@ del Ministerio para la Transición Ecológica, ambos sin necesidad de clave.
   la medianoche.
 
 **Consejos**
-- «Cuándo poner cada aparato», lo primero: eliges un aparato (lavadora, lavavajillas, coche
-  eléctrico…) y sale la mejor hora para empezar, con lo que cuesta y lo que ahorras frente a ponerlo
-  al llegar a casa. En la línea del día va marcada en dorado: la marca se arrastra (o se lleva tocando
-  otra hora, o con las flechas) para ver cuánto más costaría, y el calendario usa la hora marcada. El
-  coste sale del consumo medio por uso (kWh) de cada aparato; con «Otro» se ponen horas y potencia a
-  mano. La potencia se guarda (`usePowerKw`) y Precios la usa para el coste de cada hora.
-- Debajo, una frase para cómo viene el día (barato, normal o caro frente a los 7 anteriores) y otra
-  para cómo pinta mañana, con sus horas baratas. Antes de las 20:15, cuando salen los precios
-  oficiales, mañana se adelanta con el mercado mayorista y los peajes de cada tramo
-  (`useTomorrowForecast`).
-- Solo sale lo que afecta a la tarifa de cada uno. Con tramos, en cuál se está y hasta cuándo; con
-  precio fijo, que la hora da igual y qué es lo que sí ahorra. Si no se sabe la tarifa, se pregunta
-  al final.
+- «Cuándo poner cada aparato»: eliges uno (lavadora, horno, termo, coche, bici…) y sale la mejor hora
+  de las próximas 24 para empezar, con lo que cuesta y lo que ahorras frente a ponerlo ahora mismo. Si
+  es mañana, dice también la mejor de hoy, por si no puede esperar. Cuenta siempre desde ahora, se mire
+  el día que se mire en Precios.
+- Antes de la respuesta, en una frase, con qué tarifa se ha calculado; mientras no se diga otra, PVPC.
+  Ahí mismo se cambia (`TariffNote.jsx`). Con tramos, la mejor hora se busca igual, con los precios del
+  contrato (sin ellos dice cuándo, pero no cuánto), y debajo, en qué tramo se está y hasta cuándo. Con
+  precio fijo, que la hora da igual y qué es lo que sí ahorra.
+- Lo que hay que poner, sacar o vigilar se aconseja de 8:00 a 23:00; de madrugada, solo lo que se deja
+  programado (el termo y el coche).
+- La hora va marcada en dorado en la línea de las próximas horas: la marca se arrastra (o se lleva
+  tocando otra hora, o con las flechas) para ver cuánto más costaría, y el calendario y compartir usan
+  la hora marcada.
+- El coste sale del consumo medio por uso (kWh) de cada aparato, sin rellenar nada. Con «Otro» se ponen
+  horas y potencia a mano. Se recuerda lo último elegido (`useAppliance`), y Precios usa su potencia
+  para el coste de cada hora (`usePowerKw`).
+- Con el coche se puede decir cuántos kilómetros se cargan, con qué cargador y para qué hora; si no da
+  tiempo a todo, dice hasta dónde llega. Y si cargarlo mañana de día o el fin de semana sale bastante
+  mejor, lo avisa. Con la bici o el patinete, que cuestan céntimos, lo que cuenta es no cargarlos
+  mientras se duerme.
+- Antes de las 20:15, cuando salen los precios oficiales, los de mañana se adelantan hora a hora con el
+  mercado mayorista y los peajes de cada tramo (`useTomorrowForecast`), y se avisa de que son
+  aproximados.
 
 **Factura**
 
@@ -99,9 +110,12 @@ src/
                     y contenedor de página
   features/
     prices/         pestaña de precios: portada (daySummary.js dice qué cuenta), hora a hora y el
-                    mes; y la búsqueda de tramos baratos (cheapRanges.js) que usa consejos
-    recommendations/ pestaña de consejos: cuándo poner cada aparato (WhenToRun.jsx), cómo vienen hoy y
-                     mañana (DayOutlook.jsx) y lo de cada tarifa (TariffAdvice.jsx)
+                    mes; cómo pinta mañana antes de que salga (TomorrowPreview.jsx); y la búsqueda de
+                    horas baratas (cheapRanges.js), que usa también carburantes
+    recommendations/ pestaña de consejos: cuándo poner cada aparato (WhenToRun.jsx), con qué tarifa
+                     (TariffNote.jsx) y lo propio de cada una (TariffAdvice.jsx). Sin React: lo que
+                     gasta cada aparato (appliances.js), las próximas 24 horas (nextHours.js) y cuál se
+                     aconseja (bestTime.js)
     bill/            pestaña de factura: la luz (BillEstimator.jsx), el consumo real, el bono social
                      y el butano; cálculo en billMath.js y lectura del CSV en consumptionCsv.js
     settings/        «Ajustes», desde cualquier sección: el suministro, el idioma, el tema, instalar
@@ -113,9 +127,11 @@ src/
   components/        piezas compartidas: la frase grande (Headline.jsx), las filas con línea
                      (StateRow.jsx, FieldRow.jsx), selector de día, línea de precios, mascota,
                      estados vacío/error…
-  hooks/              useEnergyCost, useDailyBaseline, usePowerKw, usePriceStats, useNow, useScrub
-                      (recorrer la línea con el dedo), useFuelPrices, useFuelPrefs, useGeolocation
-  utils/              descarga de CSV
+  data/               cifras que fija la ley (spain.js) y lo que gasta un coche eléctrico (ev.js)
+  hooks/              useEnergyCost, useLastWeekend, useTomorrowForecast, usePowerKw, usePriceStats,
+                      useNow, useScrub (recorrer la línea con el dedo), useFuelPrices, useFuelPrefs,
+                      useGeolocation
+  utils/              tramos de la tarifa, evento de calendario, compartir, descarga de CSV…
   assets/             mascota (WebP)
 ```
 

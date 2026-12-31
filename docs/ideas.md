@@ -46,6 +46,31 @@
   arriba en todas las secciones. En el móvil la cabecera se va al bajar: en uno pequeño, lo que queda
   fijo pasa del 19 % al 9 % de la pantalla.
 
+## Hecho (30/12/2026)
+- Consejos mira las próximas 24 horas y no lo que queda del día, y compara con ponerlo ahora mismo. Una
+  lavadora consultada a las 19:00 costaba 0,32 € si se ponía en el momento y 0,24 € a la mejor hora que
+  quedaba; ahora, 0,10 €. Cargar 100 km en el coche pasa de 6,14 € a 3,36 €. Son medias de 360 días de
+  2026, haciendo caso a lo que diría la web a esa hora y pagando los precios oficiales.
+- Está pensado para cualquier hogar: sin configurar nada sale la lavadora, a horas de estar despierto y
+  con gastos medios. Lo de cada uno (los kilómetros, el cargador, la hora de salida, el contrato) se
+  ajusta si se quiere, en su fila.
+- El avance de mañana es ahora hora a hora: el PVPC de hoy a esa hora, más 0,8 veces lo que cambia el
+  mercado, más lo que cambian los peajes si cambia el tramo. Se equivoca de media en 1,4 céntimos por
+  kWh, el 7 %, y basta para acertar la hora.
+- «¿Puede esperar?», en el coche: de lunes a jueves a las 19:00 avisa tres de cada cinco días de que el
+  fin de semana saldrá más barato que esta noche, y que mañana. Lo dice por lo que costó el pasado, y
+  acierta el 96 % de las veces.
+- El coche eléctrico se cuenta a 19 kWh cada 100 km, medidos en el enchufe (`src/data/ev.js`). En
+  Carburantes eran 15, sin contar lo que se pierde al cargar.
+
+## Hecho (31/12/2026)
+- Consejos habla siempre de las próximas 24 horas: sin selector de día. Con otro día elegido en Precios,
+  aconsejaba para ese, y del pasado no hay nada que aconsejar.
+- La tarifa pasa del final a debajo del título, en una frase: la mayoría de los hogares tiene un contrato
+  de mercado libre, y a ellos la hora buena de PVPC puede no servirles.
+- Los precios de hoy y los del día que se mira se piden por separado (`useEnergyCost`): volver a «Hoy» en
+  Precios es inmediato.
+
 ## Mantenimiento: cifras que cambian por ley
 Todas están en `src/data/spain.js`, con la fecha de revisión. La página `#mantenimiento`
 (https://alexbr784.github.io/precioenergia/#mantenimiento, no enlazada) lista qué toca revisar y
@@ -67,7 +92,8 @@ cuándo; tras abrirla una vez, ese dispositivo enseña un aviso con contador en 
 
 ## Descartado
 - El «plan del día» con reglas (caro o barato, qué hacer ahora, franjas a evitar): repetía la portada con
-  otras horas. Quedan dos frases, la de hoy y la de mañana.
+  otras horas. Las dos frases que quedaban, cómo viene hoy y cómo pinta mañana, tampoco cambiaban ninguna
+  decisión. Lo de mañana sigue en Precios.
 - Reloj con las horas del día (esfera de 24 horas y reloj de pared de 12): no convenció, y costaba
   saber qué hora era cuál.
 - Avisos push («avísame cuando baje de X»): requieren servidor. Sustituido por el evento de
