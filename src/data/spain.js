@@ -38,9 +38,10 @@ export const REGIONS = {
   // IGIC al 0 % para personas físicas en su vivienda con hasta 10 kW
   // contratados (3 % en el resto de casos).
   canarias: { get label() { return t("common.regions.canarias"); }, tax: tax("IGIC", 0) },
-  // IPSI: 4 % desde junio de 2026, cuando terminó la rebaja temporal al 1 %.
-  ceuta: { get label() { return t("common.regions.ceuta"); }, tax: tax("IPSI", 0.04), ownPeriods: true, ownPrices: true },
-  melilla: { get label() { return t("common.regions.melilla"); }, tax: tax("IPSI", 0.04), ownPeriods: true, ownPrices: true },
+  // IPSI: la luz paga el 1 % en las dos ciudades, no el 4 % general de los
+  // servicios (Ceuta, art. 33.Cuatro de su ordenanza; Melilla, BOME-A-2021-410).
+  ceuta: { get label() { return t("common.regions.ceuta"); }, tax: tax("IPSI", 0.01), ownPeriods: true, ownPrices: true },
+  melilla: { get label() { return t("common.regions.melilla"); }, tax: tax("IPSI", 0.01), ownPeriods: true, ownPrices: true },
 };
 
 export const DEFAULT_REGION = "peninsula";
