@@ -31,6 +31,13 @@ const editable = {
   },
 };
 
+/**
+ * Lo que mide una cifra de IBM Plex Sans. No en `ch`, que depende de la letra que haya
+ * en ese momento: con el ancho de la de reserva, más estrecha, y la nuestra recién
+ * llegada, alguna vez la última cifra salía cortada.
+ */
+const DIGIT = "0.6em";
+
 const helpId = (id, help) => (help ? `${id}-help` : undefined);
 
 /** La fila: el nombre, una ayuda corta debajo y el control. */
@@ -85,7 +92,7 @@ export function NumberRow({ label, help, unit, placeholder, value, onChange, min
           sx={{
             font: "inherit",
             letterSpacing: "inherit",
-            "& input": { ...editable, width: `${Math.max(length, 3)}ch`, p: 0, textAlign: "right" },
+            "& input": { ...editable, width: `calc(${Math.max(length, 3)} * ${DIGIT})`, p: 0, textAlign: "right" },
           }}
         />
         {unit && (
