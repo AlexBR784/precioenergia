@@ -28,7 +28,7 @@ const relativeName = (day, now) => {
 };
 
 /**
- * Selector del día de los precios, compartido por Precios y Consejos.
+ * Selector del día de los precios.
  *
  * Casi siempre se mira hoy o mañana, así que esos dos van a un toque, y la fecha
  * que se está viendo abre el calendario para cualquier otra. Tenía además dos

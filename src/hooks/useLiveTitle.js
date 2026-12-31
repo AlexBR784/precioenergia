@@ -73,8 +73,8 @@ const setPriceIcon = async (color, tier) => {
  * luz") y en el color del favicon: se ve sin abrir la pestaña. Solo con los
  * precios de hoy; con otro día, el título de siempre.
  *
- * @param energyCost precios del día que se está viendo (los que se enseñan)
- * @param isToday si ese día es hoy
+ * @param energyCost precios de hoy (los que se enseñan)
+ * @param isToday si lo que se está viendo habla de hoy
  * @param now reloj compartido (cambia de hora sola)
  * @param prefix nombre de la sección, delante del título ("Factura · …"), o null
  */

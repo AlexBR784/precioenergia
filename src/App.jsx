@@ -9,7 +9,6 @@ import { useSection } from "./hooks/useSection";
 import { t } from "./i18n";
 import { UNITS } from "./features/prices/priceFormat";
 import { useEnergyCost } from "./hooks/useEnergyCost";
-import { useDailyBaseline } from "./hooks/useDailyBaseline";
 import { useNow } from "./hooks/useNow";
 import { useTomorrowPrices } from "./hooks/useTomorrowPrices";
 import { useEnergyPrefs } from "./hooks/useEnergyPrefs";
@@ -56,6 +55,8 @@ const readStoredUnits = () => {
   return UNITS.KWH;
 };
 
+const dayKey = (date) => dayjs(date).format("YYYY-MM-DD");
+
 /** Los precios con impuestos: el mismo factor para todas las horas. */
 const withFactor = (rows, factor) =>
   factor === 1 || !rows ? rows : rows.map((item) => ({ ...item, value: item.value * factor }));
@@ -70,9 +71,6 @@ function App() {
   // Consumo importado en Factura: aquí para que no se pierda al cambiar de pestaña.
   const [usage, setUsage] = useState(null);
 
-  // --- Precios ---
-  const { energyCost, loading, timeoutFlag, noData, fetchEnergyCost } =
-    useEnergyCost();
   // €/kWh por defecto: es la unidad de la factura de un particular (€/MWh es
   // la del mercado mayorista). La elección se recuerda entre visitas.
   const [units, setUnitsState] = useState(readStoredUnits);
@@ -84,55 +82,43 @@ function App() {
       // Persistir es opcional; la unidad sigue viva en esta sesión.
     }
   }, []);
-  const [selectedDate, setSelectedDate] = useState(() => dayjs().toDate());
+  // El día que se mira en Precios. Pasada la medianoche, quien estaba mirando "hoy"
+  // pasa al nuevo hoy; quien había elegido otro día se queda en él.
+  const now = useNow();
+  const todayKey = dayKey(now);
+  const [selectedDate, setSelectedDate] = useState(now);
+  const [lastToday, setLastToday] = useState(todayKey);
+  if (lastToday !== todayKey) {
+    setLastToday(todayKey);
+    if (dayKey(selectedDate) === lastToday) setSelectedDate(now);
+  }
+  const viewingToday = dayKey(selectedDate) === todayKey;
 
+  // Los precios de hoy, siempre: Consejos habla de lo que viene, se mire el día que se
+  // mire en Precios. Los de otro día, solo si se elige.
+  const today = useEnergyCost(todayKey);
+  const otherDay = useEnergyCost(viewingToday ? null : dayKey(selectedDate));
+  const shown = viewingToday ? today : otherDay;
   const handleDateChange = (value) => {
     if (!value?.isValid?.()) return;
-    const date = value.toDate();
-    setSelectedDate(date);
-    fetchEnergyCost(date);
+    // Tocar otra vez un día que no tenía precios los vuelve a pedir: es lo que se hace
+    // con "Mañana" cuando dan las 20:15.
+    const same = dayKey(value) === dayKey(selectedDate);
+    if (same && !shown.loading && !shown.energyCost) shown.retry();
+    setSelectedDate(value.toDate());
   };
-
-  // Pasada la medianoche, quien estaba mirando "hoy" pasa al nuevo hoy (con
-  // sus precios); quien había elegido otro día se queda en él.
-  const now = useNow();
-  const todayKey = dayjs(now).format("YYYY-MM-DD");
-  const previousToday = useRef(todayKey);
-  useEffect(() => {
-    if (previousToday.current === todayKey) return;
-    const wasViewingToday =
-      dayjs(selectedDate).format("YYYY-MM-DD") === previousToday.current;
-    previousToday.current = todayKey;
-    if (wasViewingToday) handleDateChange(dayjs(now));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayKey]);
-
-  // --- Consejos ---
-  // La referencia de "caro o barato" es una petición extra, así que solo se
-  // pide cuando el usuario entra en la pestaña (igual que los intercambios).
-  const [tipsLoaded, setTipsLoaded] = useState(false);
-
-  useEffect(() => {
-    if (activeTab === "tips" && !tipsLoaded) setTipsLoaded(true);
-  }, [activeTab, tipsLoaded]);
-
-  const {
-    baseline: rawBaseline,
-    sampleDays,
-    loading: baselineLoading,
-  } = useDailyBaseline(selectedDate, { enabled: tipsLoaded });
 
   // "Con impuestos": se multiplican los precios una sola vez aquí, y gráfica,
   // tablas, costes y comparaciones salen ya con lo que se paga de verdad. El
   // factor es el mismo para todas las horas, así que los "más barato/caro" y
   // los porcentajes no cambian.
   const { priceFactor: factor } = useEnergyPrefs();
-  const shownCost = useMemo(() => withFactor(energyCost, factor), [energyCost, factor]);
-  // Mirando hoy por la noche, las horas de mañana en cuanto se publican.
-  const viewingToday = dayjs(selectedDate).isSame(now, "day");
-  const tomorrow = useTomorrowPrices(viewingToday && (activeTab === "prices" || activeTab === "tips"), now);
+  const todayCost = useMemo(() => withFactor(today.energyCost, factor), [today.energyCost, factor]);
+  const otherCost = useMemo(() => withFactor(otherDay.energyCost, factor), [otherDay.energyCost, factor]);
+  const shownCost = viewingToday ? todayCost : otherCost;
+  // Por la noche, las horas de mañana en cuanto se publican.
+  const tomorrow = useTomorrowPrices(activeTab === "tips" || (activeTab === "prices" && viewingToday), now);
   const shownTomorrow = useMemo(() => withFactor(tomorrow, factor), [tomorrow, factor]);
-  const baseline = rawBaseline == null ? rawBaseline : rawBaseline * factor;
 
   // `#mantenimiento`: la página del admin sustituye a la sección; los enlaces de
   // la navegación cambian el hash y la cierran solos.
@@ -140,10 +126,10 @@ function App() {
   const sectionLabel = maintenanceOpen ? "Mantenimiento" : t(`layout.tabs.${activeTab}`);
 
   // Título de la pestaña del navegador: la sección delante (salvo en Precios,
-  // que ya lleva el precio de ahora).
+  // que ya lleva el precio de ahora si se mira hoy).
   useLiveTitle(
-    shownCost,
-    viewingToday,
+    todayCost,
+    viewingToday || activeTab !== "prices",
     now,
     maintenanceOpen || activeTab !== "prices" ? sectionLabel : null
   );
@@ -162,7 +148,7 @@ function App() {
     <AppShell
       section={maintenanceOpen ? null : activeTab}
       sectionLabel={sectionLabel}
-      pricesShown={viewKey === "prices" && !loading && !timeoutFlag && !noData}
+      pricesShown={viewKey === "prices" && Boolean(shownCost)}
     >
       <Suspense fallback={<SectionFallback />}>
         {maintenanceOpen && <MaintenancePage />}
@@ -172,10 +158,10 @@ function App() {
           <PricesTab
             energyCost={shownCost}
             tomorrow={shownTomorrow}
-            loading={loading}
-            timeoutFlag={timeoutFlag}
-            noData={noData}
-            fetchEnergyCost={fetchEnergyCost}
+            loading={shown.loading}
+            timeoutFlag={shown.timeoutFlag}
+            noData={shown.noData}
+            onRetry={shown.retry}
             date={selectedDate}
             onDateChange={handleDateChange}
             units={units}
@@ -185,18 +171,13 @@ function App() {
 
         {!maintenanceOpen && shownTab === "tips" && (
           <RecommendationsTab
-            energyCost={shownCost}
+            energyCost={todayCost}
             tomorrow={shownTomorrow}
-            loading={loading}
-            timeoutFlag={timeoutFlag}
-            noData={noData}
-            fetchEnergyCost={fetchEnergyCost}
-            date={selectedDate}
-            onDateChange={handleDateChange}
+            loading={today.loading}
+            timeoutFlag={today.timeoutFlag}
+            noData={today.noData}
+            onRetry={today.retry}
             units={units}
-            baseline={baseline}
-            sampleDays={sampleDays}
-            baselineLoading={baselineLoading}
           />
         )}
 
@@ -204,7 +185,7 @@ function App() {
 
         {/* Carga diferida sin flag: los datos se piden al montar la pestaña y
             useFuelPrices los cachea, así que volver a ella no los repite. */}
-        {!maintenanceOpen && shownTab === "fuel" && <FuelTab energyCost={shownCost} />}
+        {!maintenanceOpen && shownTab === "fuel" && <FuelTab energyCost={shownCost ?? todayCost} />}
       </Suspense>
     </AppShell>
   );

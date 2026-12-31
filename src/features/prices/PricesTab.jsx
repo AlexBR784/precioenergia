@@ -6,7 +6,7 @@ import PriceSummary from "./PriceSummary";
 import HourByHour from "./HourByHour";
 import MonthlyHistory from "./MonthlyHistory";
 import PricesSkeleton from "./PricesSkeleton";
-import TomorrowPreview from "../recommendations/TomorrowPreview";
+import TomorrowPreview from "./TomorrowPreview";
 import { convertPrice, exportDecimalsFor } from "./priceFormat";
 import DaySelector from "../../components/DaySelector";
 import { EmptyState, ErrorState } from "../../components/StateViews";
@@ -26,7 +26,7 @@ export function PricesTab({
   loading,
   timeoutFlag,
   noData,
-  fetchEnergyCost,
+  onRetry,
   date,
   onDateChange,
   units,
@@ -81,7 +81,7 @@ export function PricesTab({
         <ErrorState
           title={t("prices.error.title")}
           description={t("prices.error.body")}
-          onRetry={() => fetchEnergyCost(date)}
+          onRetry={onRetry}
         />
       </Stack>
     );

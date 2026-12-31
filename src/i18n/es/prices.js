@@ -8,6 +8,14 @@ export default {
     title: "Todavía no hay precios para este día",
     body: "Red Eléctrica publica los precios del día siguiente sobre las 20:15 h. Prueba con otra fecha.",
   },
+  /** Mañana, antes de que salgan los precios oficiales. */
+  tomorrow: {
+    similar: "Mañana pinta parecida a hoy",
+    change: ({ percent, cheaper }) => `Mañana pinta un ${percent}\u00a0% ${cheaper ? "más barata" : "más cara"} que hoy`,
+    best: "Mejores horas",
+    avoid: "Evita",
+    note: "Avance calculado con el mercado mayorista y los peajes de cada tramo. Los precios oficiales se publican sobre las 20:15 h.",
+  },
   error: {
     title: "No se han podido cargar los precios",
     body: "Red Eléctrica no ha respondido a tiempo. Puedes volver a intentarlo.",

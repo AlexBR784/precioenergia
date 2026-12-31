@@ -21,6 +21,19 @@ export const hourLabel = (hour, { end = false } = {}) =>
   end && hour === 24 ? "24:00" : `${String(hour % 24).padStart(2, "0")}:00`;
 
 /**
+ * De barato a caro dentro de unos precios: dónde cae cada uno (`tierOf`) y con qué
+ * color va (`stateOf`). Si apenas hay diferencia (`isFlat`), ninguno destaca.
+ */
+export const priceScale = (values) => {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const isFlat = average > 0 && (max - min) / average < FLAT_THRESHOLD;
+  const tierOf = (value) => getPriceTier(value, min, max);
+  return { min, max, average, isFlat, tierOf, stateOf: (value) => (isFlat ? "normal" : stateOfTier(tierOf(value))) };
+};
+
+/**
  * Deriva de los precios del día todo lo que la UI necesita mostrar:
  * mínimo, máximo, media, precio de la hora actual y el tramo de cada hora.
  *
@@ -53,25 +66,17 @@ export const usePriceStats = (energyCost, selectedDate, tomorrow = null) => {
       };
     }
 
-    const values = energyCost.map((item) => item.value);
-    const minValue = Math.min(...values);
-    const maxValue = Math.max(...values);
-    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const { min, max, average, isFlat, tierOf, stateOf } = priceScale(energyCost.map((item) => item.value));
 
-    const minEntry = energyCost.find((item) => item.value === minValue);
-    const maxEntry = energyCost.find((item) => item.value === maxValue);
+    const minEntry = energyCost.find((item) => item.value === min);
+    const maxEntry = energyCost.find((item) => item.value === max);
 
     const currentEntry = isToday
       ? energyCost.find((item) => hourOf(item.datetime) === nowHour)
       : null;
 
-    const isFlat = average > 0 && (maxValue - minValue) / average < FLAT_THRESHOLD;
-    const tierOf = (value) => getPriceTier(value, minValue, maxValue);
     /** `slot` es el sitio de la hora en la lista: no se repite ni el día del cambio de hora. */
-    const toRow = (item, slot) => {
-      const tier = tierOf(item.value);
-      return { ...item, slot, tier, state: isFlat ? "normal" : stateOfTier(tier) };
-    };
+    const toRow = (item, slot) => ({ ...item, slot, tier: tierOf(item.value), state: stateOf(item.value) });
 
     const hours = energyCost.map((item, index) => ({
       ...toRow(item, index),
@@ -91,8 +96,8 @@ export const usePriceStats = (energyCost, selectedDate, tomorrow = null) => {
 
     return {
       isToday,
-      min: minEntry ? { value: minValue, hour: minEntry.datetime } : null,
-      max: maxEntry ? { value: maxValue, hour: maxEntry.datetime } : null,
+      min: minEntry ? { value: min, hour: minEntry.datetime } : null,
+      max: maxEntry ? { value: max, hour: maxEntry.datetime } : null,
       average,
       current: currentEntry
         ? { value: currentEntry.value, hour: currentEntry.datetime }
